@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Study smarter with AI{% endblock %}
+
+{% block content %}
+<!-- ============ HERO ============ -->
+<section class="hero">
+    <div class="container">
+        <div class="hero-split">
+            <!-- LEFT: text -->
+            <div class="hero-text">
+            <span class="hero-chip animate-in"><b>New</b> AI Study Studio: summaries, flashcards &amp; quizzes for every note</span>
+            <h1 class="hero-title animate-in">One calm workspace for <span class="grad-text">smarter studying.</span></h1>
+            <p class="hero-sub animate-in">CampusNotes brings notes, assignments, timetables and exam preparation together, and turns every upload into an AI-powered study kit.</p>
+            <div class="hero-cta animate-in">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg"><i class="bi bi-rocket-takeoff"></i> Get started free</a>
+                <a href="{{ url_for('login') }}" class="btn btn-glass btn-lg"><i class="bi bi-box-arrow-in-right"></i> Log in</a>
+            </div>
+            <div class="hero-proof"><span><i class="bi bi-check-circle-fill"></i> Free for students</span><span><i class="bi bi-check-circle-fill"></i> Works offline, no API key needed</span><span><i class="bi bi-check-circle-fill"></i> Dark &amp; light themes</span></div>
+            </div>
+
+            <!-- RIGHT: students image -->
+            <div class="hero-visual animate-in">
+                <div class="hero-img-wrap">
+                    <img src="{{ url_for('static', filename='img/students.jpg') }}?v=5" alt="Students studying together at St Agnes College" fetchpriority="high">
+                </div>
+                <div class="float-chip fc-1"><i class="bi bi-stars"></i> AI summary ready</div>
+                <div class="float-chip fc-2"><i class="bi bi-layers"></i> 24 flashcards</div>
+                <div class="float-chip fc-3"><i class="bi bi-fire"></i> 12-day streak</div>
+            </div>
+        </div>
+
+        <!-- Product preview (pure HTML/CSS) -->
+        <div class="preview-frame reveal" aria-hidden="true">
+            <div class="pf-bar"><span></span><span></span><span></span><em>campusnotes / dashboard</em></div>
+            <div class="pf-body">
+                <div class="pf-side">
+                    <div class="pf-brand"><img src="{{ url_for('static', filename='img/logo-mark.png') }}?v=5" alt=""><b>Campus<span>Notes</span></b></div>
+                    <div class="on"><i class="bi bi-grid-1x2"></i> Dashboard</div><div><i class="bi bi-journal-text"></i> Notes Library</div><div><i class="bi bi-clipboard2-check"></i> Assignments</div><div><i class="bi bi-calendar3-week"></i> Timetable</div><div><i class="bi bi-stars"></i> AI Study Studio</div><div><i class="bi bi-mortarboard"></i> Exam Prep</div>
+                </div>
+                <div class="pf-main">
+                    <div class="t s4"><b style="font-size:1rem">Good morning, Rohistan</b>3 sessions today · 2 cards due<div class="pf-bars"><i style="height:35%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:95%"></i><i style="height:70%"></i></div></div>
+                    <div class="t s2"><span style="color:var(--accent)">Next class</span><b style="font-size:1rem">DBMS Lab</b>10:00 · Lab 2</div>
+                    <div class="t s2"><b>24</b>Notes</div><div class="t s2"><b>3</b>Assignments</div><div class="t s2"><b>12 🔥</b>Day streak</div>
+                    <div class="t pf-photo"><img src="{{ url_for('static', filename='img/students.jpg') }}?v=5" alt="" loading="lazy"><span>Collaborative study session · Library</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ LIVE STATS ============ -->
+<section class="container pb-4">
+    <div class="stat-band reveal">
+        {% for label, key in [('Notes shared','notes'),('Learners','learners'),('Question papers','papers'),('Assignments','assignments')] %}
+        <div><div class="num" data-count="{{ stats[key] }}">0</div><small>{{ label }}</small></div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section class="pub-section" id="features">
+    <div class="container">
+        <div class="pub-head reveal"><div class="eyebrow">Features</div><h2>Everything you need for academic success</h2><p>Powerful, but simple enough to use on day one.</p></div>
+        <div class="row g-3 reveal">
+            {% for icon, t, d in [
+                ('bi-journal-text','Notes library','Search, filter and preview PDFs in a distraction-free reader. Bookmark, rate and comment.'),
+                ('bi-clipboard2-check','Assignments','Deadlines, digital submission, late detection and grading in one flow.'),
+                ('bi-calendar3-week','Class timetable & alerts','Faculty post the timetable. Students get "next hour: lab, keep your record ready" alerts.'),
+                ('bi-mortarboard','Exam planner','Tell it your exam dates and daily hours. Get a day-by-day plan, countdowns and a calendar export.'),
+                ('bi-stopwatch','Mock tests','Timed, distraction-free practice exams with a question palette and detailed report.'),
+                ('bi-hourglass-split','Timed notes','Faculty set a timer; when it ends the note disappears from the student section automatically.')] %}
+            <div class="col-md-6 col-lg-4"><div class="feat"><div class="f-ico"><i class="bi {{ icon }}"></i></div><h5>{{ t }}</h5><p>{{ d }}</p></div></div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ AI ============ -->
+<section class="pub-section pt-0" id="ai">
+    <div class="container">
+        <div class="pub-head reveal"><div class="eyebrow">AI-powered learning</div><h2>Your notes, but they talk back</h2><p>Every upload becomes a summary, key topics, exam questions, flashcards and a quiz, and you can chat with it.</p></div>
+        <div class="row g-3 reveal">
+            <div class="col-lg-7"><div class="feat big">
+                <div class="row g-4 align-items-center">
+                    <div class="col-md-6"><div class="f-ico"><i class="bi bi-chat-dots"></i></div><h5>Chat with your notes</h5><p>Ask in plain English and get answers grounded in the note. Powered by Google Gemini when the admin adds an API key, with a built-in offline engine otherwise.</p></div>
+                    <div class="col-md-6"><div class="mock-chat"><div class="u">What is polymorphism?</div><div class="a">In the note: <em>polymorphism lets one interface represent many forms</em>, e.g. method overriding in subclasses.</div></div></div>
+                </div></div></div>
+            <div class="col-lg-5"><div class="feat h-100"><div class="f-ico"><i class="bi bi-layers"></i></div><h5>Flashcards &amp; spaced repetition</h5><p>Flip cards auto-built from every note, plus smart reminders to review them at the best times.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feat"><div class="f-ico"><i class="bi bi-patch-question"></i></div><h5>Adaptive quizzes</h5><p>Multiple-choice quizzes with instant feedback, XP and daily streaks.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feat"><div class="f-ico"><i class="bi bi-bullseye"></i></div><h5>Weak-topic finder</h5><p>Finds what to revise next from your quiz and mock-test results.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feat"><div class="f-ico"><i class="bi bi-volume-up"></i></div><h5>Listen aloud</h5><p>Have summaries read to you while you walk, commute or rest your eyes.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ AUDIENCE ============ -->
+<section class="pub-section pt-0" id="audience">
+    <div class="container">
+        <div class="pub-head reveal"><div class="eyebrow">For your campus</div><h2>Built for students and faculty</h2></div>
+        <div class="audience reveal">
+            <div class="feat"><div class="f-ico"><i class="bi bi-mortarboard"></i></div><h5>For students</h5>
+                <ul><li><i class="bi bi-check2-circle"></i>All notes, papers and important questions in one searchable library</li><li><i class="bi bi-check2-circle"></i>An exam plan that adapts to your dates and daily hours</li><li><i class="bi bi-check2-circle"></i>AI tutor, flashcards and quizzes on every note</li><li><i class="bi bi-check2-circle"></i>Class alerts, deadlines and a doubt board for quick help</li></ul></div>
+            <div class="feat"><div class="f-ico"><i class="bi bi-person-workspace"></i></div><h5>For faculty</h5>
+                <ul><li><i class="bi bi-check2-circle"></i>Upload once. AI prepares the study kit automatically</li><li><i class="bi bi-check2-circle"></i>Create assignments, grade submissions and give feedback</li><li><i class="bi bi-check2-circle"></i>Post timetables and announcements to the right class</li><li><i class="bi bi-check2-circle"></i>Analytics on views, downloads and student engagement</li></ul></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ LIVE DEMO ============ -->
+<section class="pub-section pt-0" id="try">
+    <div class="container">
+        <div class="pub-head reveal"><div class="eyebrow">Try it live</div><h2>Paste any text. See the AI work.</h2><p>No sign-up needed. This demo runs on the built-in engine.</p></div>
+        <div class="demo-shell reveal" id="liveDemo">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button class="btn btn-sm btn-outline-primary active" data-tool="summary"><i class="bi bi-card-text"></i> Summary</button>
+                        <button class="btn btn-sm btn-outline-primary" data-tool="topics"><i class="bi bi-lightbulb"></i> Topics</button>
+                        <button class="btn btn-sm btn-outline-primary" data-tool="questions"><i class="bi bi-question-circle"></i> Exam questions</button>
+                        <button class="btn btn-sm btn-outline-primary" data-tool="flashcards"><i class="bi bi-layers"></i> Flashcards</button>
+                        <button class="btn btn-sm btn-outline-primary" data-tool="quiz"><i class="bi bi-patch-question"></i> Quiz</button>
+                    </div>
+                    <textarea class="form-control tool-text" rows="9" maxlength="4000" placeholder="Paste a paragraph from your notes…"></textarea>
+                    <div class="d-flex gap-2 mt-3">
+                        <button class="btn btn-primary tool-run"><i class="bi bi-stars"></i> Generate</button>
+                        <button class="btn btn-outline-secondary tool-sample" data-text="Python is a high-level, interpreted programming language known for its readable syntax. A function is a reusable block of code that performs a specific task and is defined using the def keyword. Variables are names that refer to values stored in memory, and Python uses dynamic typing so variables do not need a declared type. Loops allow a block of code to be repeated, and the for loop iterates over sequences such as lists and strings. A list is an ordered, mutable collection of items that can hold values of different types. Object oriented programming organises code into classes and objects, and inheritance allows a class to reuse the behaviour of another class. Exception handling in Python uses try and except blocks to manage runtime errors gracefully. A dictionary stores key value pairs and provides fast lookup of values by key. Modules are files of Python code that can be imported to reuse functions and classes across programs.">Use sample text</button>
+                    </div>
+                </div>
+                <div class="col-lg-6"><div class="demo-out tool-out"><span class="text-muted"><i class="bi bi-arrow-left-circle"></i> Pick a tool, paste text (or use the sample) and hit <strong>Generate</strong>.</span></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if top_notes %}
+<section class="container pb-5">
+    <div class="d-flex justify-content-between align-items-end mb-3 reveal"><h3 class="mb-0">Trending notes</h3><a href="{{ url_for('notes_list') }}" class="small">Browse all →</a></div>
+    <div class="row g-3 reveal">
+        {% for n in top_notes %}
+        <div class="col-md-4"><a href="{{ url_for('note_detail', note_id=n.id) }}" class="text-decoration-none"><div class="card card-hover h-100 p-3">
+            <span class="badge bg-secondary align-self-start mb-2">{{ n.file_type|upper }}</span>
+            <h6 class="mb-1">{{ n.title }}</h6>
+            <small class="text-muted">{{ n.subject.name if n.subject else '' }} · <i class="bi bi-eye"></i> {{ n.views }}</small>
+        </div></a></div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ============ CTA ============ -->
+<section class="container pb-5">
+    <div class="cta-band reveal">
+        <h2 class="mb-2">Ready to ace your exams?</h2>
+        <p class="text-muted mb-4">Join CampusNotes and let AI handle the busywork.</p>
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Create free account</a>
+            <a href="{{ url_for('login') }}" class="btn btn-glass btn-lg">Sign in</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

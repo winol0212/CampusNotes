@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+<div class="auth-wrap">
+  <div class="row g-0">
+    <div class="col-lg-5 d-none d-lg-block">
+        <div class="auth-side">
+            <div><span class="eyebrow">Welcome back</span><h2 class="mt-2 mb-2">Pick up where you left off</h2><p class="text-muted mb-0">Your notes, quizzes and streak are waiting.</p></div>
+            <img src="{{ url_for('static', filename='img/auth.svg') }}" alt="Books, graduation cap and AI chat bubble">
+            <div class="quote">CampusNotes · St Agnes College</div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="p-4 p-md-5">
+            <h1 class="h3 mb-1">Log in</h1>
+            <p class="text-muted small mb-4">Use your CampusNotes account or try a demo role below.</p>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label" for="lgUser">Username</label>
+                    <div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" name="username" id="lgUser" class="form-control" required autofocus placeholder="Enter username" autocomplete="username"></div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="lgPass">Password</label>
+                    <div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" name="password" id="lgPass" class="form-control" required placeholder="Enter password" autocomplete="current-password">
+                        <button class="btn btn-outline-secondary" type="button" id="togglePw" aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2"><i class="bi bi-box-arrow-in-right"></i> Log in</button>
+            </form>
+            <div class="divider-text">or try a demo account</div>
+            <div class="row g-2">
+                {% for role, u, p in [('Admin','admin','admin123'),('Faculty','faculty1','faculty123'),('Student','student1','student123')] %}
+                <div class="col-4"><button type="button" class="demo-chip" data-u="{{ u }}" data-p="{{ p }}"><i class="bi bi-person-badge"></i> {{ role }}</button></div>
+                {% endfor %}
+            </div>
+            <p class="text-center mt-4 mb-0 small text-muted">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+        </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+    const u = document.getElementById('lgUser'), p = document.getElementById('lgPass');
+    function fill(user, pw) { u.value = user; p.value = pw; p.focus(); }
+    document.querySelectorAll('.demo-chip').forEach(b => b.addEventListener('click', () => fill(b.dataset.u, b.dataset.p)));
+    const demo = new URLSearchParams(location.search).get('demo');
+    const chip = demo && document.querySelector('.demo-chip[data-u="' + CSS.escape(demo) + '"]');
+    if (chip) fill(chip.dataset.u, chip.dataset.p);
+    document.getElementById('togglePw').addEventListener('click', function () {
+        const show = p.type === 'password'; p.type = show ? 'text' : 'password';
+        this.innerHTML = '<i class="bi bi-eye' + (show ? '-slash' : '') + '"></i>';
+    });
+})();
+</script>
+{% endblock %}

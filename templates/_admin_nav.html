@@ -1,0 +1,5 @@
+<div class="prep-nav mb-4">
+    {% for key, ep_name, icon, label in [('overview','dashboard','bi-speedometer2','Overview'),('faculty','admin.faculty','bi-person-badge','Faculty'),('students','admin.students','bi-mortarboard','Students'),('subjects','admin.subjects','bi-book','Subjects'),('branches','admin.branches','bi-diagram-3','Branches'),('ai','admin.ai_settings','bi-robot','AI Chatbot')] %}
+    <a class="prep-pill {{ 'active' if admin_active == key }}" href="{{ url_for(ep_name) }}"><i class="bi {{ icon }}"></i> {{ label }}</a>
+    {% endfor %}
+</div>

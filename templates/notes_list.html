@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head, empty_state, file_icon %}
+{% block title %}Notes Library{% endblock %}
+
+{% block content %}
+{% call page_head('Notes Library', 'Browse, search and study material shared by your faculty.', 'bi-journal-text') %}
+    {% if current_user.role in ['faculty', 'admin'] %}<a href="{{ url_for('upload_note') }}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Upload notes</a>{% endif %}
+{% endcall %}
+
+<!-- Filters (server-side; same query parameters as before) -->
+<div class="card mb-3"><div class="card-body">
+    <form method="GET" class="filter-bar">
+        <div class="f grow"><label class="form-label">Search</label>
+            <div class="position-relative"><i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-muted"></i><input type="search" name="q" class="form-control ps-5" placeholder="Title or description…" value="{{ filters.q }}"></div></div>
+        <div class="f"><label class="form-label">Subject</label>
+            <select name="subject" class="form-select"><option value="">All subjects</option>{% for s in subjects %}<option value="{{ s.id }}" {% if filters.subject == s.id|string %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="f"><label class="form-label">Semester</label>
+            <select name="semester" class="form-select"><option value="">All</option>{% for i in range(1, 9) %}<option value="{{ i }}" {% if filters.semester == i|string %}selected{% endif %}>Sem {{ i }}</option>{% endfor %}</select></div>
+        <div class="f"><label class="form-label">Branch</label>
+            <select name="branch" class="form-select"><option value="">All</option>{% for b in branches %}<option value="{{ b }}" {% if filters.branch == b %}selected{% endif %}>{{ b }}</option>{% endfor %}</select></div>
+        <div class="f" style="max-width:150px"><label class="form-label">Unit</label>
+            <input type="text" name="unit" class="form-control" placeholder="Unit…" value="{{ filters.unit }}"></div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+            {% if filters.q or filters.branch or filters.semester or filters.subject or filters.unit %}<a href="{{ url_for('notes_list') }}" class="btn btn-outline-secondary">Clear</a>{% endif %}
+        </div>
+    </form>
+</div></div>
+
+<!-- Sort / quick views / layout -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="pill-row" id="noteViews">
+        <button type="button" class="pill active" data-sort="recent"><i class="bi bi-clock-history"></i> Recent</button>
+        <button type="button" class="pill" data-sort="popular"><i class="bi bi-fire"></i> Popular</button>
+        <button type="button" class="pill" data-sort="rating"><i class="bi bi-star"></i> Top rated</button>
+        <button type="button" class="pill" data-sort="title"><i class="bi bi-sort-alpha-down"></i> A–Z</button>
+        <button type="button" class="pill" data-only="bm"><i class="bi bi-bookmark"></i> Bookmarked</button>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="small text-muted"><span id="noteCount">{{ notes|length }}</span> note{{ '' if notes|length == 1 else 's' }}</span>
+        <div class="view-toggle" role="group" aria-label="Layout">
+            <button type="button" data-view="grid" class="active" aria-label="Grid view" title="Grid"><i class="bi bi-grid"></i></button>
+            <button type="button" data-view="list" aria-label="List view" title="List"><i class="bi bi-list-ul"></i></button>
+        </div>
+    </div>
+</div>
+
+{% if notes %}
+<div class="notes-grid" id="notesGrid">
+    {% for note in notes %}
+    {% set ex = expiry_info(note) %}
+    {% set bm = note.id in bookmarked_ids %}
+    <div data-note-col data-date="{{ note.created_at.strftime('%Y%m%d%H%M%S') }}" data-views="{{ note.views or 0 }}" data-rating="{{ note.avg_rating or 0 }}" data-title="{{ note.title|lower }}" data-bm="{{ 1 if bm else 0 }}">
+        <div class="card card-hover nc note-card {{ 'is-expired' if ex.state == 'expired' }}">
+            <div class="nc-top">
+                {{ file_icon(note.file_type) }}
+                <div class="min-w-0">
+                    <a href="{{ url_for('note_detail', note_id=note.id) }}" class="nc-title">{{ note.title }}</a>
+                    <div class="nc-sub text-truncate">{{ note.subject.name if note.subject else 'General' }}{% if note.unit %} · {{ note.unit }}{% endif %}</div>
+                </div>
+                <form method="POST" action="{{ url_for('toggle_bookmark', note_id=note.id) }}" class="ms-auto">
+                    <button type="submit" class="bm-btn {{ 'on' if bm }}" aria-label="{{ 'Remove bookmark' if bm else 'Bookmark' }}" title="{{ 'Remove bookmark' if bm else 'Bookmark' }}"><i class="bi bi-bookmark{{ '-fill' if bm }}"></i></button>
+                </form>
+            </div>
+            {% if note.description %}<p class="nc-desc">{{ note.description }}</p>{% endif %}
+            <div class="d-flex flex-wrap gap-1 align-items-center">
+                <span class="badge file-badge bg-secondary">{{ note.file_type|upper }}</span>
+                {% if note.semester %}<span class="badge bg-light">Sem {{ note.semester }}</span>{% endif %}
+                {% if note.branch %}<span class="badge bg-light">{{ note.branch }}</span>{% endif %}
+                {% if ex.state != 'none' %}<span class="badge exp-badge state-{{ ex.state }}" {% if ex.ms %}data-expires-ms="{{ ex.ms }}" data-hide-on-expiry="{{ 0 if current_user.role in ['faculty','admin'] else 1 }}"{% endif %} title="Students can see this note only until {{ note.expires_at.strftime('%d %b %Y, %I:%M %p') }}"><i class="bi bi-hourglass-split"></i> <span class="expiry-text">{{ ex.text }}</span></span>{% endif %}
+            </div>
+            <div class="nc-meta">
+                <span><i class="bi bi-person"></i> {{ note.uploader.full_name if note.uploader else 'Unknown' }}</span>
+                <span><i class="bi bi-calendar3"></i> {{ note.created_at.strftime('%d %b %Y') }}</span>
+                <span><i class="bi bi-file-earmark"></i> {{ ('%.1f MB'|format(note.file_size / 1048576)) if (note.file_size or 0) >= 1048576 else ('%d KB'|format((note.file_size or 0) / 1024)) }}</span>
+                <span class="rating-stars"><i class="bi bi-star-fill"></i> {{ note.avg_rating }} <span class="text-muted">({{ note.rating_count }})</span></span>
+                <span><i class="bi bi-eye"></i> {{ note.views }}</span>
+            </div>
+            <div class="nc-actions">
+                <a href="{{ url_for('note_detail', note_id=note.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> View</a>
+                <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Download</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<div id="noteEmpty" class="card d-none"><div class="card-body">{{ empty_state('bi-bookmark', 'Nothing here', 'None of the notes on this page match that view.') }}</div></div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('bi-inbox', 'No notes found', 'Try clearing a filter or searching for something else.') }}</div></div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var grid = document.getElementById('notesGrid'); if (!grid) return;
+    var pills = document.querySelectorAll('#noteViews .pill'), onlyBm = false, sort = 'recent';
+    function key(el, s) {
+        if (s === 'recent') return -parseFloat(el.dataset.date);
+        if (s === 'popular') return -parseFloat(el.dataset.views);
+        if (s === 'rating') return -parseFloat(el.dataset.rating);
+        return el.dataset.title;
+    }
+    function apply() {
+        var items = Array.prototype.slice.call(grid.children).filter(function (e) { return e.hasAttribute('data-note-col'); });
+        items.sort(function (a, b) { var x = key(a, sort), y = key(b, sort); return x < y ? -1 : x > y ? 1 : 0; });
+        var shown = 0;
+        items.forEach(function (el) { grid.appendChild(el); var hide = onlyBm && el.dataset.bm !== '1'; el.classList.toggle('d-none', hide); if (!hide) shown++; });
+        document.getElementById('noteCount').textContent = shown;
+        document.getElementById('noteEmpty').classList.toggle('d-none', shown > 0);
+    }
+    pills.forEach(function (p) { p.addEventListener('click', function () {
+        if (p.dataset.only) { onlyBm = !onlyBm; p.classList.toggle('active', onlyBm); }
+        else { sort = p.dataset.sort; pills.forEach(function (x) { if (x.dataset.sort) x.classList.toggle('active', x === p); }); }
+        apply();
+    }); });
+})();
+</script>
+{% endblock %}

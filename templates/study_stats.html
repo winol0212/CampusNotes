@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Study stats{% endblock %}
+{% block content %}
+{% set prep_active = 'stats' %}{% include '_prep_nav.html' %}
+<div class="mb-4"><h1 class="h3 mb-1"><i class="bi bi-graph-up me-1" style="color:var(--accent)"></i> Study stats</h1>
+    <p class="text-muted mb-0">Every finished focus timer (and any time you log by hand) is counted here.</p></div>
+<div class="row g-3 mb-4">
+    {% for icon, val, label, cls in [('bi-sun', (today_min // 60 ~ 'h ' ~ today_min % 60 ~ 'm'), 'Today', 'bg-stat-1'),('bi-calendar-week', (week_min // 60 ~ 'h ' ~ week_min % 60 ~ 'm'), 'Last 7 days', 'bg-stat-2'),('bi-fire', streak ~ ' day' ~ ('' if streak == 1 else 's'), 'Current streak', 'bg-stat-4'),('bi-hourglass-split', total_hours ~ ' h', 'All time', 'bg-stat-6')] %}
+    <div class="col-6 col-lg-3"><div class="stat-card {{ cls }}"><div class="d-flex justify-content-between align-items-center"><div><div class="stat-value">{{ val }}</div><div class="stat-label">{{ label }}</div></div><i class="bi {{ icon }} stat-icon"></i></div></div></div>
+    {% endfor %}
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4"><div class="card-header"><i class="bi bi-bar-chart"></i> Hours studied this week</div><div class="card-body"><canvas id="weekChart" height="110" data-labels='{{ labels|tojson }}' data-values='{{ hours|tojson }}'></canvas></div></div>
+        <div class="card"><div class="card-header"><i class="bi bi-grid-3x3-gap"></i> Last 12 weeks</div><div class="card-body">
+            <div class="heat">{% for col in cells %}<div class="heat-col">{% for c in col %}{% if c.level is none %}<span class="heat-cell empty"></span>{% else %}<span class="heat-cell lv{{ c.level }}" title="{{ c.date }}: {{ c.minutes }} min"></span>{% endif %}{% endfor %}</div>{% endfor %}</div>
+            <div class="d-flex align-items-center gap-1 small text-muted mt-2">Less {% for l in range(5) %}<span class="heat-cell lv{{ l }}"></span>{% endfor %} More</div>
+        </div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3"><div class="card-header"><i class="bi bi-plus-circle"></i> Log study time</div><div class="card-body">
+            <p class="small text-muted">Studied without the timer? Add it here.</p>
+            <form method="POST" action="{{ url_for('prep.log_time') }}" class="input-group"><input type="number" name="minutes" class="form-control" min="1" max="720" placeholder="Minutes" required><button class="btn btn-primary">Log</button></form></div></div>
+        <div class="card mb-3"><div class="card-body small"><i class="bi bi-check2-square text-success"></i> Timetable sessions completed this week: <strong>{{ planner_week }} h</strong></div></div>
+        <div class="card"><div class="card-body small"><i class="bi bi-stopwatch text-primary"></i> Use the <strong>timer button</strong> at the bottom-right to run a 25-minute focus session. It's logged automatically when it finishes.</div></div>
+    </div>
+</div>
+{% endblock %}

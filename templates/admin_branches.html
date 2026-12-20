@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Branches{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 class="h3 mb-1"><i class="bi bi-diagram-3 me-1" style="color:var(--accent)"></i> Branches</h1>
+        <p class="text-muted mb-0">The list of branches used in every form (registration, notes, subjects, timetable). Add a branch first, then add its subjects.</p></div>
+    <form method="POST" action="{{ url_for('admin.add_branch') }}" class="d-flex gap-2" style="min-width:320px">
+        <input class="form-control" name="name" placeholder="New branch, e.g. BCA" required minlength="2" maxlength="50">
+        <button class="btn btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Add</button>
+    </form>
+</div>
+<div class="row g-3">
+    {% for r in rows %}
+    {% set u = r.usage %}
+    <div class="col-md-6 col-xl-4"><div class="card branch-card h-100"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <h5 class="fw-bold mb-0">{{ r.branch.name }}</h5>
+            {% if r.removable %}
+            <form method="POST" action="{{ url_for('admin.delete_branch', bid=r.branch.id) }}" data-confirm="Remove the branch {{ r.branch.name }}?"><button class="btn btn-sm btn-outline-danger" title="Remove"><i class="bi bi-trash"></i></button></form>
+            {% else %}<span class="text-muted small" title="In use, so it cannot be removed"><i class="bi bi-lock"></i> in use</span>{% endif %}
+        </div>
+        <div class="row text-center g-2 mb-3">
+            <div class="col-3"><div class="fw-bold fs-5">{{ u.faculty }}</div><small class="text-muted">Faculty</small></div>
+            <div class="col-3"><div class="fw-bold fs-5">{{ u.students }}</div><small class="text-muted">Students</small></div>
+            <div class="col-3"><div class="fw-bold fs-5">{{ u.subjects }}</div><small class="text-muted">Subjects</small></div>
+            <div class="col-3"><div class="fw-bold fs-5">{{ u.notes }}</div><small class="text-muted">Notes</small></div>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary flex-grow-1" href="{{ url_for('admin.subjects', branch=r.branch.name, add=1) }}"><i class="bi bi-journal-plus"></i> Add subject</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.faculty', branch=r.branch.name) }}"><i class="bi bi-person-badge"></i> Faculty</a>
+        </div>
+    </div></div></div>
+    {% else %}<div class="col-12"><div class="card p-4 text-center text-muted">No branches yet. Add one above.</div></div>{% endfor %}
+</div>
+<div class="alert alert-info small mt-4"><i class="bi bi-info-circle"></i> A branch can be removed only when no student, faculty, subject or note uses it. Renaming is not offered because it would change existing records.</div>
+{% endblock %}

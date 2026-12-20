@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="h3 mb-1">Class timetable</h1>
+        <p class="text-muted mb-0">{% if branch and semester %}<strong>{{ branch }}</strong> · Semester {{ semester }} · {{ total }} period{{ '' if total == 1 else 's' }} a week{% else %}Choose your class to see its timetable.{% endif %}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if current_user.role in ('student', 'faculty') %}
+        <button class="btn btn-outline-primary btn-sm" id="enableAlerts" type="button"><i class="bi bi-bell"></i> Enable desktop alerts</button>
+        {% endif %}
+        {% if not own_class or can_edit %}
+        <form method="GET" class="d-flex gap-2">
+            <select name="branch" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Branch">
+                {% for b in branches %}<option {{ 'selected' if b == branch }}>{{ b }}</option>{% endfor %}
+            </select>
+            <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Semester">
+                {% for n in semesters %}<option value="{{ n }}" {{ 'selected' if n == semester }}>Sem {{ n }}</option>{% endfor %}
+            </select>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if can_edit and student_count is not none %}
+<div class="alert {{ 'alert-success' if student_count else 'alert-warning' }} small d-flex align-items-center gap-2">
+    <i class="bi bi-people-fill fs-5"></i>
+    <div>You are editing the timetable of <strong>{{ branch }} · Semester {{ semester }}</strong>.
+    {% if student_count %}<strong>{{ student_count }}</strong> student{{ '' if student_count == 1 else 's' }} in this class will see it and get alerts.
+    {% else %}<strong>No students are registered in this class</strong>, so nobody will see it. Pick the class your students belong to using the two dropdowns at the top right.{% endif %}</div>
+</div>
+{% endif %}
+
+{% if current_user.role == 'student' and not own_class %}
+<div class="alert alert-info small"><i class="bi bi-info-circle"></i> Your profile has no branch / semester yet, so you won't get class alerts. <a href="{{ url_for('edit_profile') }}">Update your profile</a>.</div>
+{% endif %}
+
+{% if next_class %}
+{% set nc = next_class.entry %}
+<div class="next-class kind-{{ nc.kind }} mb-4">
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+        <div class="nc-icon"><i class="bi {{ 'bi-pc-display' if nc.kind == 'lab' else 'bi-easel' }}"></i></div>
+        <div class="flex-grow-1">
+            <div class="small text-uppercase opacity-75 fw-semibold">{{ 'Happening now' if next_class.ongoing else 'Next class · ' ~ next_class.when }}</div>
+            <div class="fs-4 fw-bold font-display">{{ nc.subject }}</div>
+            <div class="opacity-75">{{ fmt_time(nc.start_time) }} – {{ fmt_time(nc.end_time) }}{% if nc.room %} · {{ nc.room }}{% endif %}{% if nc.teacher %} · {{ nc.teacher }}{% endif %}{% if not next_class.ongoing and next_class.when == 'Today' %} · <strong>in {{ human_minutes(next_class.minutes) }}</strong>{% endif %}</div>
+            {% if next_class.reminder %}<div class="mt-2 nc-reminder"><i class="bi bi-bell-fill"></i> {{ next_class.reminder }}</div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if files %}
+<div class="card mb-4"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <strong class="me-2"><i class="bi bi-file-earmark-text"></i> Official timetable:</strong>
+    {% for f in files %}
+    <span class="btn-group btn-group-sm">
+        <a class="btn btn-outline-primary" target="_blank" href="{{ url_for('sched.open_file', fid=f.id) }}"><i class="bi bi-eye"></i> {{ f.title }}</a>
+        <a class="btn btn-outline-primary" href="{{ url_for('sched.open_file', fid=f.id, dl=1) }}" aria-label="Download"><i class="bi bi-download"></i></a>
+        {% if can_edit and (current_user.role == 'admin' or f.created_by == current_user.id) %}
+        <form method="POST" action="{{ url_for('sched.delete_file', fid=f.id) }}" data-confirm="Remove this file?" class="d-inline"><button class="btn btn-outline-danger" aria-label="Remove file"><i class="bi bi-trash"></i></button></form>{% endif %}
+    </span>
+    {% endfor %}
+</div></div>
+{% endif %}
+
+{% if total == 0 %}
+<div class="card text-center p-4 p-md-5 mb-4"><div class="es-ico mx-auto mb-2"><i class="bi bi-calendar3-week"></i></div>
+    <h5 class="fw-bold">No timetable posted yet</h5>
+    <p class="text-muted mb-0">{% if can_edit %}Add the periods below or import a CSV, and students of {{ branch }} Sem {{ semester }} will see them and get alerts.{% else %}Your faculty haven't posted the timetable for this class yet. You'll be notified when they do.{% endif %}</p></div>
+{% else %}
+{% if current_user.role == 'student' %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="fw-bold mb-0">{{ 'Full week' if full_week else 'Today & tomorrow' }}</h6>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('sched.view', week=(None if full_week else 1)) }}">{{ 'Show today & tomorrow' if full_week else 'Show full week' }}</a>
+</div>
+{% endif %}
+<div class="row g-3 mb-4">
+    {% for i, name, entries in days %}
+    <div class="{{ 'col-12 col-md-6' if not full_week else 'col-12 col-md-6 col-xl-4' }}">
+        <div class="card h-100 tt-card {{ 'is-today' if i == today }}">
+            <div class="card-header d-flex justify-content-between align-items-center"><span class="fw-bold">{{ name }}</span>{% if i == today %}<span class="badge bg-primary">Today</span>{% elif not full_week and i == tomorrow %}<span class="badge bg-info">Tomorrow</span>{% endif %}</div>
+            <div class="card-body py-2">
+                {% for e in entries %}
+                <div class="tt-period kind-{{ e.kind }} {{ e.status }}">
+                    <div class="tt-time">{{ fmt_time(e.start_time) }}<small>{{ fmt_time(e.end_time) }}</small></div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-semibold">{{ e.subject }}
+                            <span class="badge kind-badge">{{ kinds[e.kind] }}</span>
+                            {% if e.status == 'now' %}<span class="badge bg-success">Now</span>{% elif e.status == 'done' %}<span class="badge bg-secondary">Done</span>{% endif %}</div>
+                        {% if e.room or e.teacher %}<small class="text-muted">{{ e.room or '' }}{{ ' · ' if e.room and e.teacher }}{{ e.teacher or '' }}</small>{% endif %}
+                        {% set rem = reminder_text(e) %}{% if rem %}<div class="tt-reminder"><i class="bi bi-bell"></i> {{ rem }}</div>{% endif %}
+                    </div>
+                    {% if e.editable %}
+                    <div class="d-flex flex-column">
+                        <button type="button" class="btn btn-sm btn-link p-0 edit-entry" data-bs-toggle="modal" data-bs-target="#editModal" aria-label="Edit"
+                            data-action="{{ url_for('sched.edit_entry', eid=e.id) }}" data-day="{{ e.day }}" data-start="{{ e.start_time.strftime('%H:%M') }}" data-end="{{ e.end_time.strftime('%H:%M') }}"
+                            data-subject="{{ e.subject }}" data-kind="{{ e.kind }}" data-room="{{ e.room or '' }}" data-teacher="{{ e.teacher or '' }}" data-reminder="{{ e.reminder or '' }}"><i class="bi bi-pencil"></i></button>
+                        <form method="POST" action="{{ url_for('sched.delete_entry', eid=e.id) }}" data-confirm="Remove {{ e.subject }} from {{ name }}?"><button class="btn btn-sm btn-link text-danger p-0" aria-label="Delete"><i class="bi bi-x-lg"></i></button></form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}<div class="text-muted small py-3 text-center">No classes</div>{% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if can_edit and branch and semester %}
+<h5 class="fw-bold mb-3"><i class="bi bi-tools"></i> Manage timetable for {{ branch }} · Sem {{ semester }}</h5>
+<div class="row g-4 mb-4">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-header"><i class="bi bi-plus-circle"></i> Add a period</div><div class="card-body">
+        <form method="POST" action="{{ url_for('sched.add_entry') }}" class="row g-2">
+            <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="semester" value="{{ semester }}">
+            <div class="col-md-4"><label class="form-label small">Day</label><select name="day" class="form-select" required>{% for name in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}<option value="{{ loop.index0 }}" {{ 'selected' if loop.index0 == today }}>{{ name }}</option>{% endfor %}</select></div>
+            <div class="col-6 col-md-4"><label class="form-label small">Starts</label><input type="time" name="start_time" class="form-control" required></div>
+            <div class="col-6 col-md-4"><label class="form-label small">Ends</label><input type="time" name="end_time" class="form-control" required></div>
+            <div class="col-md-8"><label class="form-label small">Subject</label><input name="subject" class="form-control" maxlength="120" placeholder="e.g. DBMS Lab" required></div>
+            <div class="col-md-4"><label class="form-label small">Type</label><select name="kind" class="form-select">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+            <div class="col-md-6"><label class="form-label small">Room</label><input name="room" class="form-control" maxlength="60" placeholder="Lab 2"></div>
+            <div class="col-md-6"><label class="form-label small">Teacher</label><input name="teacher" class="form-control" maxlength="100" placeholder="Teacher gets the class reminder"></div>
+            <div class="col-12"><label class="form-label small">Reminder students see in the alert <span class="text-muted">(optional)</span></label>
+                <input name="reminder" class="form-control" maxlength="255" placeholder="e.g. Keep your observation ready"></div>
+            <div class="col-12"><button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add period</button>
+                <span class="small text-muted ms-2">Students are alerted up to an hour before each period. For labs with no reminder, "{{ 'Keep your observation / record book ready.' }}" is used.</span></div>
+        </form>
+    </div></div></div>
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-header"><i class="bi bi-filetype-csv"></i> Upload a CSV timetable</div><div class="card-body">
+            <form method="POST" action="{{ url_for('sched.import_csv') }}" enctype="multipart/form-data">
+                <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="semester" value="{{ semester }}">
+                <input type="file" name="file" class="form-control mb-2" accept=".csv" required>
+                {% if current_user.role == 'admin' %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="replace" value="1" id="repl"><label class="form-check-label small" for="repl">Replace the whole existing timetable of this class</label></div>{% endif %}
+                <button class="btn btn-outline-primary btn-sm">Import</button>
+                <a href="{{ url_for('sched.csv_template') }}" class="small ms-2"><i class="bi bi-download"></i> Download sample CSV</a>
+            </form></div></div>
+        <div class="card"><div class="card-header"><i class="bi bi-file-earmark-arrow-up"></i> Attach the official timetable (PDF / image)</div><div class="card-body">
+            <form method="POST" action="{{ url_for('sched.upload_file') }}" enctype="multipart/form-data">
+                <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="semester" value="{{ semester }}">
+                <input name="title" class="form-control mb-2" placeholder="Title (e.g. Odd semester 2026)" maxlength="200">
+                <input type="file" name="file" class="form-control mb-2" accept=".pdf,.png,.jpg,.jpeg,.webp" required>
+                <button class="btn btn-outline-primary btn-sm">Upload</button>
+            </form></div></div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" id="editForm">
+    <input type="hidden" name="branch" value="{{ branch }}"><input type="hidden" name="semester" value="{{ semester }}">
+    <div class="modal-header"><h5 class="modal-title fw-bold">Edit period</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><div class="row g-2">
+        <div class="col-md-4"><label class="form-label small">Day</label><select name="day" class="form-select" id="ef-day">{% for i in range(7) %}<option value="{{ i }}">{{ ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i] }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-md-4"><label class="form-label small">Starts</label><input type="time" name="start_time" class="form-control" id="ef-start" required></div>
+        <div class="col-6 col-md-4"><label class="form-label small">Ends</label><input type="time" name="end_time" class="form-control" id="ef-end" required></div>
+        <div class="col-md-8"><label class="form-label small">Subject</label><input name="subject" class="form-control" id="ef-subject" required maxlength="120"></div>
+        <div class="col-md-4"><label class="form-label small">Type</label><select name="kind" class="form-select" id="ef-kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label small">Room</label><input name="room" class="form-control" id="ef-room" maxlength="60"></div>
+        <div class="col-md-6"><label class="form-label small">Teacher</label><input name="teacher" class="form-control" id="ef-teacher" maxlength="100" placeholder="Teacher gets the class reminder"></div>
+        <div class="col-12"><label class="form-label small">Reminder</label><input name="reminder" class="form-control" id="ef-reminder" maxlength="255"></div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save changes</button></div>
+</form></div></div>
+{% endif %}
+{% endblock %}

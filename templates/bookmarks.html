@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head, empty_state %}
+{% block title %}Bookmarks{% endblock %}
+
+{% block content %}
+{{ page_head('Bookmarks', 'Notes you saved for quick access.', 'bi-bookmark') }}
+
+{% if bookmarks %}
+<div class="notes-grid">
+    {% for b in bookmarks %}
+    <div class="card card-hover nc">
+        <div class="nc-top">
+            <span class="ftype {{ b.note.file_type }}"><i class="bi bi-file-earmark-text"></i></span>
+            <div class="min-w-0">
+                <a href="{{ url_for('note_detail', note_id=b.note.id) }}" class="nc-title">{{ b.note.title }}</a>
+                <div class="nc-sub">{{ b.note.subject.name if b.note.subject else b.note.file_type|upper }}</div>
+            </div>
+            <i class="bi bi-bookmark-fill text-primary ms-auto"></i>
+        </div>
+        <div class="nc-meta"><span><i class="bi bi-clock"></i> Saved {{ b.created_at.strftime('%d %b %Y') }}</span></div>
+        <div class="nc-actions">
+            <a href="{{ url_for('note_detail', note_id=b.note.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-eye"></i> Open</a>
+            <form method="POST" action="{{ url_for('toggle_bookmark', note_id=b.note.id) }}" class="flex-fill d-flex"><button class="btn btn-sm btn-outline-secondary flex-fill" title="Remove bookmark"><i class="bi bi-bookmark-x"></i> Remove</button></form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body">{% call empty_state('bi-bookmark', 'No bookmarks yet', 'Browse notes and bookmark your favourites.') %}<a href="{{ url_for('notes_list') }}" class="btn btn-primary btn-sm">Browse notes</a>{% endcall %}</div></div>
+{% endif %}
+{% endblock %}

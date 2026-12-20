@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head, empty_state %}
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+{{ page_head('Analytics', 'How students are engaging with your notes and assignments.', 'bi-bar-chart-line') }}
+
+<div class="bento-grid mb-3">
+    <div class="bento-card b-4 stat-tile"><span class="st-ico"><i class="bi bi-journal-text"></i></span><span class="st-val">{{ notes_count }}</span><span class="st-lab">Notes</span></div>
+    <div class="bento-card b-4 stat-tile tone-info"><span class="st-ico"><i class="bi bi-eye"></i></span><span class="st-val">{{ total_views }}</span><span class="st-lab">Total views</span></div>
+    <div class="bento-card b-4 stat-tile tone-success"><span class="st-ico"><i class="bi bi-download"></i></span><span class="st-val">{{ total_downloads }}</span><span class="st-lab">Total downloads</span></div>
+</div>
+
+<div class="bento-grid">
+    <section class="bento-card b-6">
+        <div class="bc-title"><span class="t"><i class="bi bi-graph-up t-ico"></i> Note views &amp; downloads</span></div>
+        {% if note_data %}
+        <div class="chart-box"><canvas data-cn-chart='{{ {"type":"bar","labels":note_data|map(attribute="title")|list,"datasets":[{"label":"Views","data":note_data|map(attribute="views")|list},{"label":"Downloads","data":note_data|map(attribute="downloads")|list}]}|tojson }}'></canvas></div>
+        {% else %}{% call empty_state('bi-bar-chart', 'No note data yet', 'Upload notes and students will start generating views.') %}{% endcall %}{% endif %}
+    </section>
+    <section class="bento-card b-6">
+        <div class="bc-title"><span class="t"><i class="bi bi-clipboard2-data t-ico"></i> Assignment submissions</span></div>
+        {% if assignment_stats %}
+        <div class="chart-box"><canvas data-cn-chart='{{ {"type":"bar","labels":assignment_stats|map(attribute="title")|list,"datasets":[{"label":"Submissions","data":assignment_stats|map(attribute="submissions")|list},{"label":"Graded","data":assignment_stats|map(attribute="graded")|list}]}|tojson }}'></canvas></div>
+        {% else %}{% call empty_state('bi-clipboard-data', 'No assignments yet', 'Create an assignment to track submissions.') %}{% endcall %}{% endif %}
+    </section>
+</div>
+{% endblock %}

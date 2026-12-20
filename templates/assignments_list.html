@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head, empty_state %}
+{% block title %}Assignments{% endblock %}
+
+{% block content %}
+{% call page_head('Assignments', 'Deadlines, submissions and grades in one place.' if current_user.role == 'student' else 'Assignments you have created and their submission status.', 'bi-clipboard2-check') %}
+    {% if current_user.role in ['faculty', 'admin'] %}<a href="{{ url_for('create_assignment') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create assignment</a>{% endif %}
+{% endcall %}
+
+{% if assignments %}
+<div class="pill-row mb-3" data-filter-group=".a-card-col">
+    <button type="button" class="pill active" data-filter="all">All <span class="text-muted">{{ assignments|length }}</span></button>
+    <button type="button" class="pill" data-filter="open">Open</button>
+    <button type="button" class="pill" data-filter="closed">Closed</button>
+    {% if current_user.role == 'student' %}<button type="button" class="pill" data-filter="submitted">Submitted</button>{% endif %}
+</div>
+<div class="notes-grid">
+    {% for a in assignments %}
+    {% set done = current_user.role == 'student' and a.id in submitted_ids %}
+    <div class="a-card-col" data-cat="{{ 'submitted' if done else ('closed' if a.is_past_deadline else 'open') }}">
+        <div class="card card-hover nc h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="status-dot {{ 'off' if a.is_past_deadline else 'ok' }}">{{ 'Closed' if a.is_past_deadline else 'Open' }}</span>
+                {% if done %}<span class="badge bg-primary"><i class="bi bi-check2"></i> Submitted</span>{% endif %}
+            </div>
+            <div>
+                <a href="{{ url_for('assignment_detail', assignment_id=a.id) }}" class="nc-title">{{ a.title }}</a>
+                <p class="nc-desc mt-1">{{ (a.description or 'No description.')[:120] }}</p>
+            </div>
+            <div class="nc-meta flex-column gap-1">
+                <span><i class="bi bi-calendar-event"></i> Due <span class="{{ 'deadline-soon' if a.is_past_deadline else 'deadline-ok' }}">{{ a.deadline.strftime('%d %b %Y, %H:%M') }}</span></span>
+                <span><i class="bi bi-award"></i> {{ a.max_marks }} marks{% if a.subject %} · <i class="bi bi-book"></i> {{ a.subject.name }}{% endif %}</span>
+            </div>
+            <div class="nc-actions">
+                <span class="small text-muted flex-grow-1 text-truncate">by {{ a.creator.full_name if a.creator else '—' }}</span>
+                <a href="{{ url_for('assignment_detail', assignment_id=a.id) }}" class="btn btn-sm btn-outline-primary flex-none">Open <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body">{% call empty_state('bi-clipboard2', 'No assignments yet', 'When an assignment is posted for your class it will show up here.') %}
+    {% if current_user.role in ['faculty','admin'] %}<a href="{{ url_for('create_assignment') }}" class="btn btn-primary btn-sm">Create assignment</a>{% endif %}{% endcall %}</div></div>
+{% endif %}
+{% endblock %}

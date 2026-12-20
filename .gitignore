@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+instance/*.db
+static/uploads/notes/*
+static/uploads/assignments/*
+static/uploads/timetables/*
+static/uploads/submissions/*
+!static/uploads/**/.gitkeep
+.vscode/
+.idea/
+.DS_Store

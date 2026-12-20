@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head %}
+{% block title %}Create Announcement{% endblock %}
+
+{% block content %}
+{{ page_head('New announcement', 'Publish a notice to students, faculty or everyone.', 'bi-megaphone') }}
+<div class="row"><div class="col-xl-7">
+    <div class="card"><div class="card-body p-4">
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">Title *</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Content *</label>
+                <textarea name="content" class="form-control" rows="5" required></textarea>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Target</label>
+                    <select name="target_role" class="form-select">
+                        <option value="all">Everyone</option>
+                        <option value="student">Students</option>
+                        <option value="faculty">Faculty</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Branch</label>
+                    <select name="branch" class="form-select">
+                        <option value="">All</option>
+                        <option value="MCA">MCA</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Semester</label>
+                    <select name="semester" class="form-select">
+                        <option value="">All</option>
+                        {% for i in range(1, 7) %}
+                        <option value="{{ i }}">Sem {{ i }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-check mb-4">
+                <input type="checkbox" name="is_important" class="form-check-input" id="imp">
+                <label class="form-check-label" for="imp">Mark as important</label>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Publish</button>
+                <a href="{{ url_for('announcements_list') }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div></div>
+</div></div>
+{% endblock %}

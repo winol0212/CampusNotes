@@ -1,0 +1,35 @@
+Unit 1: Introduction to Python Programming
+
+Python is a high-level, interpreted programming language known for its simplicity and readability. It was created by Guido van Rossum and first released in 1991. Python supports multiple programming paradigms including procedural, object-oriented, and functional programming.
+
+Key Features of Python:
+1. Easy to learn and use with clean syntax
+2. Dynamically typed language
+3. Extensive standard library
+4. Cross-platform compatibility
+5. Large and active community support
+6. Support for modules and packages
+
+Variables and Data Types:
+Python has several built-in data types including integers, floats, strings, lists, tuples, dictionaries, and sets. Variables are created by assignment and do not require explicit type declaration.
+
+Control Structures:
+Python provides if-elif-else conditional statements, for and while loops for iteration. The indentation-based syntax makes the code structure clear and readable.
+
+Functions and Modules:
+Functions are defined using the def keyword. Modules allow code organization and reuse. The import statement is used to include external modules.
+
+Object-Oriented Programming:
+Python fully supports OOP concepts including classes, objects, inheritance, encapsulation, and polymorphism. Classes are defined using the class keyword.
+
+File Handling:
+Python provides built-in functions for file operations including open, read, write, and close. Context managers using the with statement ensure proper resource management.
+
+Exception Handling:
+Try-except blocks are used for handling runtime errors. Multiple except clauses can handle different exception types. The finally block executes cleanup code.
+
+Popular Libraries:
+NumPy for numerical computing, Pandas for data analysis, Matplotlib for visualization, Flask and Django for web development, TensorFlow and PyTorch for machine learning.
+
+Applications of Python:
+Web development, data science, artificial intelligence, machine learning, automation scripting, scientific computing, and education.

@@ -1,0 +1,25 @@
+{# Shared UI helpers. Import with:  {% from '_macros.html' import page_head, empty_state, file_icon %} #}
+
+{% macro page_head(title, desc='', icon='') %}
+<header class="page-head">
+    <div class="min-w-0">
+        <h1>{% if icon %}<span class="ph-icon"><i class="bi {{ icon }}"></i></span>{% endif %}<span>{{ title }}</span></h1>
+        {% if desc %}<p>{{ desc }}</p>{% endif %}
+    </div>
+    {% if caller %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+</header>
+{% endmacro %}
+
+{% macro empty_state(icon, title, text='') %}
+<div class="empty-state">
+    <div class="es-ico"><i class="bi {{ icon }}"></i></div>
+    <h5>{{ title }}</h5>
+    {% if text %}<p>{{ text }}</p>{% endif %}
+    {% if caller %}<div class="mt-3">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro file_icon(ftype, size='') %}
+{% set t = (ftype or '')|lower %}
+<span class="ftype {{ t }} {{ size }}"><i class="bi {{ 'bi-file-earmark-pdf' if t == 'pdf' else 'bi-file-earmark-word' if t in ['doc','docx'] else 'bi-file-earmark-slides' if t in ['ppt','pptx'] else 'bi-file-earmark-text' }}"></i></span>
+{% endmacro %}

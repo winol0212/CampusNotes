@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}AI Chatbot{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-robot me-1" style="color:var(--accent)"></i> AI Chatbot (Google Gemini)</h1>
+        <p class="text-muted mb-0">Add a free Gemini API key to power the AI tutor, campus assistant, flashcards, quizzes and AI Tools.</p>
+    </div>
+    {% if cfg.key and cfg.enabled %}
+    <span class="ai-badge live"><i class="bi bi-circle-fill"></i> Gemini active</span>
+    {% else %}
+    <span class="ai-badge"><i class="bi bi-circle-fill"></i> Offline engine{% if cfg.key and not cfg.enabled %} (AI switched off){% endif %}</span>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card"><div class="card-body p-4">
+            <form method="POST" action="{{ url_for('admin.ai_save') }}" id="aiForm" autocomplete="off">
+                <label class="form-label fw-semibold" for="apiKey">Gemini API key</label>
+                {% if cfg.key %}
+                <div class="small text-muted mb-2"><i class="bi bi-key"></i> Current key: <code>{{ masked }}</code>
+                    <span class="badge bg-secondary ms-1">from {{ cfg.source }}</span>
+                    &middot; leave the box empty to keep it.</div>
+                {% endif %}
+                <div class="input-group mb-3">
+                    <input type="password" class="form-control font-monospace" id="apiKey" name="api_key"
+                           placeholder="{{ 'Paste a new key to replace it' if cfg.key else 'AIza…  paste your key here' }}"
+                           spellcheck="false" autocomplete="new-password" maxlength="300">
+                    <button class="btn btn-outline-secondary" type="button" id="toggleKey" title="Show / hide"><i class="bi bi-eye"></i></button>
+                </div>
+
+                <label class="form-label fw-semibold" for="modelInput">Model</label>
+                <div class="input-group mb-1">
+                    <input class="form-control font-monospace" id="modelInput" name="model" list="modelList" value="{{ cfg.model }}" maxlength="80" required>
+                    <button class="btn btn-outline-secondary" type="button" id="loadModels"><i class="bi bi-cloud-download"></i> Load models</button>
+                </div>
+                <datalist id="modelList">
+                    {% for v, label in suggestions %}<option value="{{ v }}">{{ label }}</option>{% endfor %}
+                </datalist>
+                <div class="form-text mb-3">Default <code>gemini-2.5-flash</code> is free. If it hits its limit, <code>gemini-2.5-flash-lite</code> is tried automatically. "Load models" lists what your key can use.</div>
+
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled" {{ 'checked' if cfg.enabled }}>
+                    <label class="form-check-label" for="enabled">Use Gemini for AI features (turn off to use the offline engine only)</label>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary"><i class="bi bi-save"></i> Save settings</button>
+                    <button class="btn btn-outline-primary" type="button" id="testBtn"><i class="bi bi-activity"></i> Test connection</button>
+                </div>
+            </form>
+            {% if cfg.source == 'database' %}
+            <form method="POST" action="{{ url_for('admin.ai_remove_key') }}" class="mt-3" data-confirm="Remove the saved API key? The chatbot will switch to the offline engine.">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove saved key</button>
+            </form>
+            {% endif %}
+
+            <div id="testResult" class="mt-3" aria-live="polite"></div>
+            <div id="modelResult" class="mt-2" aria-live="polite"></div>
+        </div></div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3"><div class="card-body">
+            <h6 class="fw-bold"><i class="bi bi-heart-pulse text-primary"></i> Status</h6>
+            <ul class="list-unstyled small mb-0">
+                <li class="mb-1">Key: {% if cfg.key %}<span class="text-success">configured</span>{% else %}<span class="text-danger">not set</span>{% endif %}</li>
+                <li class="mb-1">Model in use: <code>{{ cfg.model }}</code></li>
+                <li class="mb-1">Mode: <strong>{{ 'Gemini' if cfg.key and cfg.enabled else 'Offline engine' }}</strong></li>
+                <li>Last real request:
+                    {% if last.ok is none %}<span class="text-muted">none yet since the app started</span>
+                    {% elif last.ok %}<span class="text-success">succeeded</span> ({{ last.model }}, {{ last_time }})
+                    {% else %}<span class="text-danger">failed</span> ({{ last_time }}): {{ last.msg }}{% endif %}</li>
+            </ul>
+        </div></div>
+        <div class="card"><div class="card-body">
+            <h6 class="fw-bold"><i class="bi bi-question-circle text-primary"></i> How to get a free key</h6>
+            <ol class="small ps-3 mb-2">
+                <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.</li>
+                <li>Click <strong>Create API key</strong> (no billing details needed for the free tier).</li>
+                <li>Paste it above, press <strong>Test connection</strong>, then <strong>Save settings</strong>.</li>
+            </ol>
+            <div class="small text-muted">The free tier has daily and per-minute limits. When they run out, the app falls back to the offline engine automatically. The key is stored in this site's database and shown masked; only admins can see this page.</div>
+        </div></div>
+    </div>
+</div>
+{% endblock %}

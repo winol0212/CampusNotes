@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head, empty_state %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+{{ page_head('Notifications', 'Alerts about notes, deadlines, classes and grades.', 'bi-bell') }}
+<div class="row"><div class="col-xl-8">
+{% if notifications %}
+<div class="card"><div class="card-body p-2">
+    {% for n in notifications %}
+    <div class="row-item align-items-start">
+        <span class="ftype" style="{{ 'background:var(--accent-soft);color:var(--accent)' if not n.is_read }}"><i class="bi bi-bell"></i></span>
+        <div class="ri-main">
+            <div class="d-flex justify-content-between gap-2"><strong class="small">{{ n.title }}</strong><small class="text-muted text-nowrap">{{ n.created_at.strftime('%d %b %H:%M') }}</small></div>
+            <div class="small text-muted">{{ n.message }}</div>
+            {% if n.link %}<a href="{{ n.link }}" class="small fw-medium">View <i class="bi bi-arrow-right"></i></a>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div></div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('bi-bell-slash', 'You are all caught up', 'New notifications will appear here.') }}</div></div>
+{% endif %}
+</div></div>
+{% endblock %}

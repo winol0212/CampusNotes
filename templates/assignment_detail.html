@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head %}
+{% block title %}{{ assignment.title }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <span class="status-dot {{ 'off' if assignment.is_past_deadline else 'ok' }} mb-2">{{ 'Deadline passed' if assignment.is_past_deadline else 'Open for submission' }}</span>
+                <h1 class="h3 mb-2">{{ assignment.title }}</h1>
+                <p class="text-muted" style="white-space:pre-line">{{ assignment.description or 'No description.' }}</p>
+                {% if assignment.attachment %}
+                <a href="{{ url_for('static', filename='uploads/assignments/' + assignment.attachment) }}" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-paperclip"></i> Download attachment</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if current_user.role == 'student' %}
+        <div class="card">
+            <div class="card-header"><i class="bi bi-send"></i> Your submission</div>
+            <div class="card-body">
+                {% if submission %}
+                <div class="alert alert-info mb-3">
+                    <i class="bi bi-check-circle mt-1"></i>
+                    <div>Submitted on {{ submission.submitted_at.strftime('%d %b %Y %H:%M') }}
+                    {% if submission.is_late %}<span class="badge bg-warning ms-2">Late</span>{% endif %}
+                    {% if submission.status == 'graded' %}
+                    <div class="mt-2"><strong>Marks:</strong> {{ submission.marks }} / {{ assignment.max_marks }}</div>
+                    {% if submission.feedback %}<div><strong>Feedback:</strong> {{ submission.feedback }}</div>{% endif %}
+                    {% endif %}</div>
+                </div>
+                <a href="{{ url_for('download_submission', sub_id=submission.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Download your file</a>
+                {% elif not assignment.is_past_deadline %}
+                <form method="POST" action="{{ url_for('submit_assignment', assignment_id=assignment.id) }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Upload your work</label>
+                        <input type="file" name="file" class="form-control" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt">
+                        <div class="form-text">PDF, DOC, DOCX, PPT, PPTX or TXT.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Submit assignment</button>
+                </form>
+                {% else %}
+                <p class="text-danger mb-0"><i class="bi bi-x-circle"></i> Deadline has passed. Submissions are closed.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if submissions %}
+        <div class="table-card mt-4" data-table="10">
+            <div class="table-toolbar">
+                <div class="fw-semibold font-display">Submissions <span class="text-muted fw-normal">({{ submissions|length }})</span></div>
+                <div class="search-box"><i class="bi bi-search"></i><input type="search" class="form-control form-control-sm" placeholder="Search students…" data-table-search></div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead><tr><th>Student</th><th>Submitted</th><th>Status</th><th>Marks</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                        {% for s in submissions %}
+                        <tr>
+                            <td><div class="d-flex align-items-center gap-2"><span class="avatar-circle sm">{{ s.student.full_name[0] }}</span>{{ s.student.full_name }}</div></td>
+                            <td>{{ s.submitted_at.strftime('%d %b %H:%M') }}{% if s.is_late %} <span class="badge bg-warning">Late</span>{% endif %}</td>
+                            <td><span class="status-dot {{ 'ok' if s.status=='graded' else 'warn' }}">{{ s.status }}</span></td>
+                            <td>{{ s.marks if s.marks is not none else '—' }}</td>
+                            <td class="row-actions">
+                                <a href="{{ url_for('download_submission', sub_id=s.id) }}" class="btn btn-sm btn-outline-secondary" title="Download"><i class="bi bi-download"></i></a>
+                                {% if s.status != 'graded' %}
+                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#gradeModal{{ s.id }}" title="Grade"><i class="bi bi-pencil"></i> Grade</button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer"><span data-table-info></span><div data-table-pager></div></div>
+        </div>
+        {% for s in submissions %}
+        <div class="modal fade" id="gradeModal{{ s.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="POST" action="{{ url_for('grade_submission', sub_id=s.id) }}">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Grade: {{ s.student.full_name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Marks (max {{ assignment.max_marks }})</label>
+                                <input type="number" name="marks" class="form-control" step="0.5" min="0" max="{{ assignment.max_marks }}" required>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label">Feedback</label>
+                                <textarea name="feedback" class="form-control" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save grade</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Details</div>
+            <div class="card-body py-2">
+                <div class="kv"><span>Deadline</span><b class="{{ 'text-danger' if assignment.is_past_deadline }}">{{ assignment.deadline.strftime('%d %b %Y, %H:%M') }}</b></div>
+                <div class="kv"><span>Max marks</span><b>{{ assignment.max_marks }}</b></div>
+                {% if assignment.subject %}<div class="kv"><span>Subject</span><b>{{ assignment.subject.name }}</b></div>{% endif %}
+                <div class="kv"><span>Posted by</span><b>{{ assignment.creator.full_name if assignment.creator else '—' }}</b></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

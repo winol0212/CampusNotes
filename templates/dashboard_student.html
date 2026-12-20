@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="bento-grid">
+
+    <!-- Greeting -->
+    <section class="bento-card hero-card b-8">
+        <div class="hero-photo"><img src="{{ url_for('static', filename='img/students.jpg') }}?v=5" alt="Students studying together on campus"></div>
+        <div class="eyebrow mb-2"><i class="bi bi-mortarboard"></i> {{ current_user.branch or 'Student' }} · Semester {{ current_user.semester or '—' }}</div>
+        <h2 class="greeting"><span id="greet">Welcome back</span>, {{ current_user.full_name.split()[0] }}</h2>
+        <p class="text-muted mb-3">
+            {% if prep and prep.today %}You have <strong class="text-body">{{ prep.today|length - prep.today_done }}</strong> study session{{ '' if (prep.today|length - prep.today_done) == 1 else 's' }} left today.{% else %}Pick up where you left off, or let AI build you a study kit.{% endif %}
+            {% if pending_assignments %}<strong class="text-body">{{ pending_assignments }}</strong> assignment{{ '' if pending_assignments == 1 else 's' }} open.{% endif %}
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('notes_list') }}" class="btn btn-primary"><i class="bi bi-journal-text"></i> Continue studying</a>
+            <a href="{{ url_for('ai_tools') }}" class="btn btn-glass"><i class="bi bi-stars"></i> Open AI Study Studio</a>
+            {% if prep and prep.due_cards %}<a href="{{ url_for('prep.revise') }}" class="btn btn-glass"><i class="bi bi-layers"></i> {{ prep.due_cards }} card{{ '' if prep.due_cards == 1 else 's' }} due</a>{% endif %}
+        </div>
+    </section>
+
+    <!-- Next class -->
+    <section class="b-4">
+        {% if next_class %}
+        {% set nc = next_class.entry %}
+        <a href="{{ url_for('sched.view') }}" class="text-decoration-none d-block h-100">
+        <div class="next-class kind-{{ nc.kind }} h-100">
+            <div class="d-flex gap-3 align-items-start">
+                <div class="nc-icon"><i class="bi {{ 'bi-pc-display' if nc.kind == 'lab' else 'bi-easel' }}"></i></div>
+                <div class="min-w-0">
+                    <div class="eyebrow">{{ 'Happening now' if next_class.ongoing else 'Next class · ' ~ next_class.when }}</div>
+                    <div class="fw-bold font-display text-body lh-sm mt-1">{{ nc.subject }}</div>
+                    <div class="small text-muted mt-1">{{ nc.start_time.strftime('%I:%M %p').lstrip('0') }} – {{ nc.end_time.strftime('%I:%M %p').lstrip('0') }}{% if nc.room %} · {{ nc.room }}{% endif %}</div>
+                    {% if not next_class.ongoing and next_class.when == 'Today' %}<div class="small mt-1 text-body"><strong>in {{ next_class.minutes }} min</strong></div>{% endif %}
+                </div>
+            </div>
+            {% if next_class.reminder %}<div class="mt-3 nc-reminder small"><i class="bi bi-bell"></i> {{ next_class.reminder }}</div>{% endif %}
+        </div></a>
+        {% else %}
+        <div class="bento-card h-100 d-flex flex-column justify-content-center">
+            <div class="empty-state py-2"><div class="es-ico"><i class="bi bi-calendar3-week"></i></div><h5>No upcoming class</h5><p>Your class timetable will show up here once it is posted.</p></div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Stats -->
+    <a class="bento-card b-3 keep-half stat-tile" href="{{ url_for('notes_list') }}"><span class="st-ico"><i class="bi bi-journal-text"></i></span><span class="st-val">{{ notes_count }}</span><span class="st-lab">Notes available</span><span class="st-sub">{{ my_bookmarks }} bookmarked</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-warning" href="{{ url_for('assignments_list') }}"><span class="st-ico"><i class="bi bi-clipboard2-check"></i></span><span class="st-val">{{ pending_assignments }}</span><span class="st-lab">Pending assignments</span><span class="st-sub">{{ upcoming_deadlines|length }} not yet submitted</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-danger" href="{{ url_for('prep.planner_home') }}"><span class="st-ico"><i class="bi bi-calendar2-event"></i></span><span class="st-val">{{ prep.exams|length if prep else 0 }}</span><span class="st-lab">Upcoming exams</span><span class="st-sub">{% if prep and prep.exams %}Next in {{ prep.exams[0].days_left }} day{{ '' if prep.exams[0].days_left == 1 else 's' }}{% else %}Plan your exams{% endif %}</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-success" href="{{ url_for('prep.stats') }}"><span class="st-ico"><i class="bi bi-fire"></i></span><span class="st-val">{{ progress.streak }}<small class="fs-6 text-muted fw-normal"> day{{ '' if progress.streak == 1 else 's' }}</small></span><span class="st-lab">Study streak</span><span class="st-sub">Quiz a note daily to keep it</span></a>
+
+    <!-- Weekly activity -->
+    <section class="bento-card b-8">
+        <div class="bc-title"><span class="t"><i class="bi bi-bar-chart-line t-ico"></i> Weekly study activity</span><a href="{{ url_for('prep.stats') }}" class="bc-link">Study stats <i class="bi bi-arrow-right"></i></a></div>
+        <div class="chart-box"><canvas id="weekChart" data-labels='{{ week.labels|tojson }}' data-values='{{ week.hours|tojson }}'></canvas></div>
+        {% if not week.hours|select|list %}<div class="small text-muted text-center mt-2">No focus time logged this week. Start the focus timer (bottom-right) to see your hours here.</div>{% endif %}
+    </section>
+
+    <!-- XP / level -->
+    <section class="bento-card accent b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-lightning-charge t-ico"></i> XP &amp; level</span></div>
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="progress-ring" style="--p: {{ progress.level_progress }}"><div>{{ progress.level }}</div></div>
+            <div><div class="font-display fw-bold fs-4 lh-1">{{ progress.xp }} <small class="fs-6 text-muted fw-normal">XP</small></div><div class="small text-muted mt-1">Level {{ progress.level }} · {{ progress.avg }}% avg. quiz score</div></div>
+        </div>
+        <div class="d-flex justify-content-between small text-muted mb-1"><span>{{ progress.level_progress }} / 100 XP</span><span>Level {{ progress.level + 1 }}</span></div>
+        <div class="xp-bar"><div style="width:{{ progress.level_progress }}%"></div></div>
+        <div class="small text-muted mt-3">{{ progress.quizzes }} quiz{{ '' if progress.quizzes == 1 else 'zes' }} completed. Finish AI quizzes to earn 10 XP per correct answer.</div>
+    </section>
+
+    {% if prep %}
+    <!-- Exam countdown -->
+    <section class="bento-card b-6">
+        <div class="bc-title"><span class="t"><i class="bi bi-calendar2-week t-ico"></i> Exam countdown</span><a href="{{ url_for('prep.planner_home') }}" class="bc-link">{{ 'Open planner' if prep.exams else 'Plan my exams' }} <i class="bi bi-arrow-right"></i></a></div>
+        {% for e in prep.exams %}
+        {% set urg = 'danger' if e.days_left <= 3 else 'warn' if e.days_left <= 7 else 'ok' %}
+        <a href="{{ url_for('prep.syllabus', exam_id=e.id) }}" class="text-decoration-none text-body"><div class="exam-row urg-{{ urg }}">
+            <div class="countdown text-center"><div class="num">{{ e.days_left }}</div><small>{{ 'day' if e.days_left == 1 else 'days' }}</small></div>
+            <div class="flex-grow-1 min-w-0"><div class="fw-semibold text-truncate">{{ e.name }}</div>
+                <small class="text-muted">{{ e.exam_date.strftime('%a, %d %b') }} · syllabus {{ e.progress }}%</small>
+                <div class="xp-bar mt-1"><div style="width:{{ e.progress }}%"></div></div></div></div></a>
+        {% else %}
+        <div class="empty-state py-3"><div class="es-ico"><i class="bi bi-calendar2-plus"></i></div><h5>No exams added</h5><p>Add your exam dates for countdowns, a study timetable and revision reminders.</p></div>
+        {% endfor %}
+    </section>
+
+    <!-- Today's study plan -->
+    <section class="bento-card b-6">
+        <div class="bc-title"><span class="t"><i class="bi bi-check2-square t-ico"></i> Today's plan <small class="text-muted fw-normal">{{ prep.today_done }}/{{ prep.today|length }} done</small></span></div>
+        {% for s in prep.today %}
+        <label class="session-row {{ 'done' if s.done }}"><input type="checkbox" class="form-check-input" data-post="{{ url_for('prep.toggle_session', sid=s.id) }}" {{ 'checked' if s.done }}>
+            <span class="dot kind-{{ s.kind }}"></span><span class="flex-grow-1 small"><span class="session-title fw-semibold">{{ s.topic }}</span><br><span class="text-muted">{{ s.exam.name }} · {{ s.minutes }} min</span></span></label>
+        {% else %}<p class="small text-muted mb-2">No study sessions planned today.</p>{% endfor %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a href="{{ url_for('prep.revise') }}" class="btn btn-sm btn-outline-warning"><i class="bi bi-layers"></i> {{ prep.due_cards }} card{{ '' if prep.due_cards == 1 else 's' }} due</a>
+            <a href="{{ url_for('prep.mock_test') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-stopwatch"></i> Mock test</a>
+            {% if prep.weak %}<a href="{{ url_for('prep.weak_topics_page') }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-bullseye"></i> Weak: {{ prep.weak[0].topic }}</a>{% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Today's timetable -->
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-calendar3-week t-ico"></i> Today's timetable</span><a href="{{ url_for('sched.view') }}" class="bc-link">Full <i class="bi bi-arrow-right"></i></a></div>
+        {% for e in today_classes %}
+        <div class="tt-period kind-{{ e.kind }}"><div class="tt-time">{{ e.start_time.strftime('%I:%M').lstrip('0') }}<small>{{ e.end_time.strftime('%I:%M %p').lstrip('0') }}</small></div>
+            <div class="min-w-0"><div class="fw-semibold small text-truncate">{{ e.subject }}</div><div class="small text-muted">{{ e.room or '' }}{{ ' · ' if e.room and e.teacher }}{{ e.teacher or '' }}</div></div></div>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-cup-hot"></i></div><h5>No classes today</h5><p>Enjoy the free time, or revise a note.</p></div>{% endfor %}
+    </section>
+
+    <!-- Deadlines -->
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-alarm t-ico"></i> Upcoming deadlines</span><a href="{{ url_for('assignments_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        {% for a in upcoming_deadlines %}
+        <a class="row-item" href="{{ url_for('assignment_detail', assignment_id=a.id) }}"><span class="ftype"><i class="bi bi-clipboard2"></i></span>
+            <span class="ri-main"><span class="ri-title d-block">{{ a.title }}</span><span class="ri-sub">{{ a.subject.name if a.subject else 'General' }}</span></span>
+            <span class="small fw-semibold text-muted">{{ a.deadline.strftime('%d %b') }}</span></a>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-check2-circle"></i></div><h5>All caught up</h5><p>No pending deadlines right now.</p></div>{% endfor %}
+    </section>
+
+    <!-- Announcements -->
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-megaphone t-ico"></i> Announcements</span><a href="{{ url_for('announcements_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        {% for ann in announcements %}
+        <div class="row-item"><span class="ftype" style="{{ 'background:var(--danger-soft);color:var(--danger)' if ann.is_important }}"><i class="bi bi-megaphone"></i></span>
+            <span class="ri-main"><span class="ri-title d-block">{{ ann.title }}</span><span class="ri-sub">{{ ann.created_at.strftime('%d %b %Y') }}{% if ann.is_important %} · Important{% endif %}</span></span></div>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-inbox"></i></div><h5>Nothing new</h5><p>No announcements yet.</p></div>{% endfor %}
+    </section>
+
+    <!-- Recently uploaded -->
+    <section class="bento-card b-8">
+        <div class="bc-title"><span class="t"><i class="bi bi-clock-history t-ico"></i> Recently uploaded notes</span><a href="{{ url_for('notes_list') }}" class="bc-link">Notes Library <i class="bi bi-arrow-right"></i></a></div>
+        {% if recent_notes %}
+        <div class="row g-2">
+            {% for note in recent_notes %}
+            <div class="col-md-6">
+                <a href="{{ url_for('note_detail', note_id=note.id) }}" class="d-flex gap-3 align-items-center p-2 rounded-3 text-decoration-none hover-shadow border">
+                    <span class="ftype {{ note.file_type }}"><i class="bi {{ 'bi-file-earmark-pdf' if note.file_type == 'pdf' else 'bi-file-earmark-text' }}"></i></span>
+                    <span class="min-w-0"><span class="d-block fw-medium text-body text-truncate">{{ note.title }}</span>
+                    <small class="text-muted">{{ note.subject.name if note.subject else note.file_type|upper }} · {{ note.created_at.strftime('%d %b') }}</small></span>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}<div class="empty-state"><div class="es-ico"><i class="bi bi-journal"></i></div><h5>No notes yet</h5><p>Notes uploaded by your faculty will appear here.</p></div>{% endif %}
+    </section>
+
+    <!-- AI shortcut + leaderboard -->
+    <section class="b-4 d-flex flex-column gap-3">
+        <a href="{{ url_for('ai_tools') }}" class="bento-card accent ai-glow text-decoration-none text-body d-block">
+            <span class="ftype lg mb-2" style="background:var(--accent-soft);color:var(--accent)"><i class="bi bi-stars"></i></span>
+            <div class="font-display fw-bold">AI Study Studio</div>
+            <div class="small text-muted">Summaries, flashcards, quizzes and a tutor that answers from your notes.</div>
+            <div class="small mt-2 text-primary fw-semibold">Open studio <i class="bi bi-arrow-right"></i></div>
+        </a>
+        <div class="bento-card flex-grow-1">
+            <div class="bc-title"><span class="t"><i class="bi bi-trophy t-ico"></i> Leaderboard</span></div>
+            {% for r in board %}
+            <div class="lb-row"><span class="lb-rank">{{ loop.index }}</span><span class="flex-grow-1 small text-truncate">{{ r.name }}</span><strong class="small">{{ r.xp }} XP</strong></div>
+            {% else %}<p class="small text-muted mb-0">No quizzes yet. Be the first on the board!</p>{% endfor %}
+        </div>
+    </section>
+
+    <!-- Continue studying -->
+    <section class="bento-card b-12">
+        <div class="bc-title"><span class="t"><i class="bi bi-play-circle t-ico"></i> Continue studying</span><span class="small text-muted">Most viewed in your course</span></div>
+        {% if popular_notes %}
+        <div class="row g-3">
+            {% for n in popular_notes %}
+            <div class="col-md-6 col-xl-3"><a href="{{ url_for('note_detail', note_id=n.id) }}" class="card card-hover h-100 text-decoration-none"><div class="card-body">
+                <div class="d-flex justify-content-between mb-2"><span class="ftype {{ n.file_type }}"><i class="bi bi-file-earmark-text"></i></span><span class="small text-muted"><i class="bi bi-eye"></i> {{ n.views }}</span></div>
+                <div class="fw-semibold text-body">{{ n.title[:46] }}{% if n.title|length > 46 %}…{% endif %}</div>
+                <small class="text-muted">{{ n.subject.name if n.subject else 'General' }}</small>
+            </div></a></div>
+            {% endfor %}
+        </div>
+        {% else %}<p class="text-muted small mb-0">Nothing to continue yet. Open a note to start studying.</p>{% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var h = new Date().getHours(), g = document.getElementById('greet');
+    if (g) g.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+})();
+</script>
+{% endblock %}

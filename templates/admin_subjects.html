@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Manage subjects{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h1 class="h3 mb-1"><i class="bi bi-book me-1" style="color:var(--accent)"></i> Subjects</h1>
+        <p class="text-muted mb-0">{{ total }} subject{{ '' if total == 1 else 's' }}, organised by branch and semester. Faculty can only choose from these.</p></div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#subjectModal" data-mode="add" data-branch="{{ branch if branch and branch != '__common__' else '' }}"><i class="bi bi-journal-plus"></i> Add subject</button>
+</div>
+
+<form method="GET" class="row g-2 mb-4">
+    <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Search subject name or code…"></div>
+    <div class="col-md-3"><select name="branch" class="form-select" onchange="this.form.submit()"><option value="">All branches</option><option value="__common__" {{ 'selected' if branch == '__common__' }}>Common (all branches)</option>{% for b in branches %}<option {{ 'selected' if b == branch }}>{{ b }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><select name="semester" class="form-select" onchange="this.form.submit()"><option value="">All semesters</option>{% for n in range(1, 9) %}<option value="{{ n }}" {{ 'selected' if n == semester }}>Sem {{ n }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+    {% if q or branch or semester %}<div class="col-md-1"><a href="{{ url_for('admin.subjects') }}" class="btn btn-link">Clear</a></div>{% endif %}
+</form>
+
+{% for b, items in groups %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-diagram-3"></i> {{ b or 'Common subjects (all branches)' }} <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1">{{ items|length }}</span></span>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subjectModal" data-mode="add" data-branch="{{ b }}"><i class="bi bi-plus-lg"></i> Add to {{ b or 'common' }}</button>
+    </div>
+    <div class="table-responsive"><table class="table align-middle mb-0 subj-table">
+        <thead><tr><th>Code</th><th>Subject</th><th>Sem</th><th>Faculty</th><th>Content</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for s in items %}
+        {% set u = usage[s.id] %}
+        <tr>
+            <td><code>{{ s.code }}</code></td>
+            <td><div class="fw-semibold">{{ s.name }}</div>{% if s.description %}<small class="text-muted">{{ s.description[:70] }}</small>{% endif %}</td>
+            <td>{{ s.semester or 'All' }}</td>
+            <td style="max-width:240px">{% for t in s.teachers %}<span class="chip">{{ t.full_name }}</span>{% else %}<span class="badge bg-warning-subtle text-warning-emphasis">No faculty</span>{% endfor %}</td>
+            <td><small class="text-muted">{{ u.notes }} note{{ '' if u.notes == 1 else 's' }} · {{ u.assignments }} assignment{{ '' if u.assignments == 1 else 's' }}{% if u.papers or u.questions %} · {{ u.papers }} paper{{ '' if u.papers == 1 else 's' }} · {{ u.questions }} question{{ '' if u.questions == 1 else 's' }}{% endif %}</small></td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" title="Edit" data-bs-toggle="modal" data-bs-target="#subjectModal" data-mode="edit"
+                    data-action="{{ url_for('admin.edit_subject', sid=s.id) }}" data-name="{{ s.name }}" data-code="{{ s.code or '' }}" data-branch="{{ s.branch or '' }}"
+                    data-semester="{{ s.semester or '' }}" data-desc="{{ s.description or '' }}" data-faculty="{{ s.faculty_links|map(attribute='user_id')|join(',') }}"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" title="Remove" data-bs-toggle="modal" data-bs-target="#deleteSubjectModal"
+                    data-action="{{ url_for('admin.delete_subject', sid=s.id) }}" data-name="{{ s.name }}" data-sid="{{ s.id }}" data-impact='{{ u|tojson }}'><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody></table></div>
+</div>
+{% else %}
+<div class="card p-5 text-center"><div class="es-ico mx-auto mb-2"><i class="bi bi-collection"></i></div><h5 class="fw-bold mt-2">{% if q or branch or semester %}No subjects match{% else %}No subjects yet{% endif %}</h5>
+    <p class="text-muted">Pick a branch and add its subjects, so faculty can upload notes under them.</p>
+    <div><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#subjectModal" data-mode="add"><i class="bi bi-journal-plus"></i> Add a subject</button></div></div>
+{% endfor %}
+
+<!-- Add / edit subject -->
+<div class="modal fade" id="subjectModal" tabindex="-1" data-auto-add><div class="modal-dialog modal-dialog-centered modal-lg"><form class="modal-content" method="POST" id="subjectForm" data-add-action="{{ url_for('admin.add_subject') }}">
+    <div class="modal-header"><h5 class="modal-title fw-bold" id="sm-title">Add a subject</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Branch *</label>
+            <select class="form-select" name="branch" id="sm-branch" data-filter-target="#sm-faculty"><option value="">All branches (common subject)</option>{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select>
+            <div class="form-text">Pick the branch this subject belongs to.</div></div>
+        <div class="col-md-3"><label class="form-label">Semester</label><select class="form-select" name="semester" id="sm-sem"><option value="">All semesters</option>{% for n in range(1, 9) %}<option value="{{ n }}">Sem {{ n }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><label class="form-label">Code</label><input class="form-control" name="code" id="sm-code" maxlength="20" placeholder="Auto"><div class="form-text">Blank = automatic</div></div>
+        <div class="col-12"><label class="form-label">Subject name *</label><input class="form-control" name="name" id="sm-name" required maxlength="100" placeholder="e.g. Database Management Systems"></div>
+        <div class="col-12"><label class="form-label">Description <span class="text-muted">(optional)</span></label><input class="form-control" name="description" id="sm-desc" maxlength="1000"></div>
+        <div class="col-12"><label class="form-label">Faculty who teach it <span class="text-muted">(optional)</span></label>
+            <div class="check-list" id="sm-faculty">
+                {% for f in faculty %}<div class="form-check" data-branch="{{ f.branch or '' }}"><input class="form-check-input" type="checkbox" name="faculty" value="{{ f.id }}" id="sm-faculty-{{ f.id }}"><label class="form-check-label" for="sm-faculty-{{ f.id }}">{{ f.full_name }} <small class="text-muted">@{{ f.username }} · {{ f.branch or 'No branch' }}</small></label></div>
+                {% else %}<div class="text-muted small">No faculty yet. <a href="{{ url_for('admin.faculty', add=1) }}">Add faculty</a> first, or assign later.</div>{% endfor %}
+                <div class="checks-empty text-muted small d-none">No faculty in this branch yet.</div>
+            </div></div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="sm-submit">Save subject</button></div>
+</form></div></div>
+
+<!-- Remove subject -->
+<div class="modal fade" id="deleteSubjectModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" method="POST" id="deleteSubjectForm">
+    <div class="modal-header border-0 pb-0"><h5 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-octagon"></i> Remove <span id="ds-name"></span>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <div class="du-box mb-3" id="ds-impact"></div>
+        <label class="form-label small mb-1">What should happen to its notes, assignments, papers and questions?</label>
+        <select name="move_to" id="ds-move" class="form-select">
+            <option value="">Do not move: notes and assignments become uncategorised; papers and important questions are deleted</option>
+            {% for s in all_subjects %}<option value="{{ s.id }}">Move everything to: {{ s.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="modal-footer border-0"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger"><i class="bi bi-trash"></i> Remove subject</button></div>
+</form></div></div>
+{% endblock %}

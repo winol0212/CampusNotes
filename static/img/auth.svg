@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 520" role="img" aria-label="A stack of books with an AI chat bubble and a graduation cap">
+  <defs>
+    <linearGradient id="b1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+    <linearGradient id="b2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="b3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+    <linearGradient id="b4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
+    <radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dy="14" stdDeviation="14" flood-color="#05041f" flood-opacity=".4"/></filter>
+    <path id="sp" d="M0-12C2-4 4-2 12 0 4 2 2 4 0 12-2 4-4 2-12 0-4-2-2-4 0-12Z"/>
+  </defs>
+  <style>
+    .fl{animation:fl 6s ease-in-out infinite}.fl2{animation:fl 7s ease-in-out -3s infinite}
+    .tw{animation:tw 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    @keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    @keyframes tw{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+    text{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <circle cx="240" cy="270" r="220" fill="url(#g)"/>
+  <ellipse cx="240" cy="470" rx="170" ry="16" fill="#05041f" opacity=".35"/>
+
+  <!-- book stack -->
+  <g filter="url(#sh)">
+    <g transform="translate(78 392)"><rect width="320" height="52" rx="10" fill="url(#b1)"/><rect x="14" y="10" width="292" height="32" rx="6" fill="#fff" opacity=".12"/><rect x="26" y="22" width="90" height="8" rx="4" fill="#fff" opacity=".75"/><rect x="288" y="0" width="10" height="52" fill="#000" opacity=".12"/></g>
+    <g transform="translate(104 340) rotate(-2 130 24)"><rect width="272" height="52" rx="10" fill="url(#b2)"/><rect x="14" y="10" width="244" height="32" rx="6" fill="#fff" opacity=".14"/><rect x="26" y="22" width="70" height="8" rx="4" fill="#fff" opacity=".8"/><rect x="242" y="0" width="10" height="52" fill="#000" opacity=".1"/></g>
+    <g transform="translate(92 290) rotate(2 130 24)"><rect width="296" height="52" rx="10" fill="url(#b3)"/><rect x="14" y="10" width="268" height="32" rx="6" fill="#fff" opacity=".14"/><rect x="26" y="22" width="110" height="8" rx="4" fill="#fff" opacity=".8"/><rect x="266" y="0" width="10" height="52" fill="#000" opacity=".1"/></g>
+    <g transform="translate(120 240)"><rect width="240" height="52" rx="10" fill="url(#b4)"/><rect x="14" y="10" width="212" height="32" rx="6" fill="#fff" opacity=".2"/><rect x="26" y="22" width="60" height="8" rx="4" fill="#fff" opacity=".85"/><rect x="210" y="0" width="10" height="52" fill="#000" opacity=".1"/></g>
+  </g>
+
+  <!-- graduation cap on the stack -->
+  <g class="fl" filter="url(#sh)">
+    <g transform="translate(170 150)">
+      <path d="M0 40 70 8l70 32-70 32Z" fill="#1e1b4b"/>
+      <path d="M30 58v26c0 9 18 18 40 18s40-9 40-18V58l-40 18Z" fill="#312e81"/>
+      <path d="M70 40l60-2v42" stroke="#fbbf24" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="130" cy="84" r="7" fill="#fbbf24"/>
+    </g>
+  </g>
+
+  <!-- AI chat bubble -->
+  <g class="fl2" filter="url(#sh)">
+    <g transform="translate(296 96)">
+      <path d="M22 0h118a22 22 0 0 1 22 22v44a22 22 0 0 1-22 22H70l-26 20V88H22A22 22 0 0 1 0 66V22A22 22 0 0 1 22 0Z" fill="#fff"/>
+      <use href="#sp" transform="translate(28 28) scale(.9)" fill="#6366f1"/>
+      <text x="48" y="33" font-size="12.5" font-weight="700" fill="#312e81">Ask anything</text>
+      <rect x="16" y="46" width="120" height="7" rx="3.5" fill="#e2e8f0"/>
+      <rect x="16" y="60" width="84" height="7" rx="3.5" fill="#e2e8f0"/>
+    </g>
+  </g>
+
+  <g transform="translate(60 120)"><use class="tw" href="#sp" fill="#fde68a"/></g>
+  <g transform="translate(420 300) scale(.8)"><use class="tw" href="#sp" fill="#a5f3fc" style="animation-delay:-1s"/></g>
+  <g transform="translate(46 330) scale(.6)"><use class="tw" href="#sp" fill="#fff" style="animation-delay:-2s"/></g>
+  <g transform="translate(250 60) scale(.7)"><use class="tw" href="#sp" fill="#fff" style="animation-delay:-.5s"/></g>
+</svg>

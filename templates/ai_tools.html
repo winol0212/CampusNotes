@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head %}
+{% block title %}AI Study Studio{% endblock %}
+{% block content %}
+{% call page_head('AI Study Studio', 'Turn any note or pasted text into summaries, exam questions, flashcards and quizzes, or ask the tutor.', 'bi-stars') %}
+    <span class="ai-badge {{ 'live' if ai_mode_label == 'Gemini AI' }}"><i class="bi bi-circle-fill"></i> {{ ai_mode_label }}</span>
+{% endcall %}
+
+{% if ai_mode_label != 'Gemini AI' %}
+<div class="alert alert-info d-flex gap-2 align-items-start">
+    <i class="bi bi-info-circle fs-5"></i>
+    <div class="small">You're using the built-in offline engine, which works without internet or cost. For smarter, more natural answers, {% if current_user.role == 'admin' %}<a href="{{ url_for('admin.ai_settings') }}">add a free Gemini API key (Admin &rarr; AI Settings)</a>.{% else %}ask the administrator to add a free Gemini API key.{% endif %}</div>
+</div>
+{% endif %}
+
+<div id="aiTools">
+    <div class="studio-tools mb-4">
+        <button class="studio-tool active" data-tool="summary" type="button"><i class="bi bi-card-text"></i><b>AI Summary</b><small>A concise recap of the key ideas.</small></button>
+        <button class="studio-tool" data-tool="topics" type="button"><i class="bi bi-lightbulb"></i><b>Important Topics</b><small>The concepts most likely to matter.</small></button>
+        <button class="studio-tool" data-tool="questions" type="button"><i class="bi bi-question-circle"></i><b>Exam Questions</b><small>Short-answer and long-answer practice.</small></button>
+        <button class="studio-tool" data-tool="flashcards" type="button"><i class="bi bi-layers"></i><b>Flashcards</b><small>Flip cards to memorise definitions.</small></button>
+        <button class="studio-tool" data-tool="quiz" type="button"><i class="bi bi-patch-question"></i><b>MCQ Quiz</b><small>Exam-style multiple choice with XP.</small></button>
+        <button class="studio-tool" id="studioAsk" type="button"><i class="bi bi-chat-dots"></i><b>Ask AI</b><small>Chat with the campus tutor.</small></button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card ai-glow h-100"><div class="card-body p-4">
+                <div class="bc-title d-flex justify-content-between align-items-center mb-3"><span class="fw-bold font-display"><i class="bi bi-pencil-square" style="color:var(--accent)"></i> Source material</span></div>
+                <label class="form-label">Load from a note</label>
+                <select class="form-select mb-3 tool-note">
+                    <option value="">Choose a note (optional)…</option>
+                    {% for n in notes %}<option value="{{ n.id }}">{{ n.title }}</option>{% endfor %}
+                </select>
+                <label class="form-label">…or paste text</label>
+                <textarea class="form-control tool-text" rows="11" maxlength="12000" placeholder="Paste your text here, or load it from a note above…"></textarea>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary tool-run"><i class="bi bi-stars"></i> Generate</button>
+                    <button class="btn btn-outline-secondary" type="button" id="studioListen"><i class="bi bi-volume-up"></i> Listen aloud</button>
+                    <a class="btn btn-outline-secondary disabled" id="studioKit" href="#" aria-disabled="true"><i class="bi bi-journal-arrow-down"></i> Study kit</a>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body p-4">
+                <div class="fw-bold font-display mb-3"><i class="bi bi-magic" style="color:var(--accent)"></i> Results</div>
+                <div class="demo-out tool-out"><div class="empty-state py-4"><div class="es-ico"><i class="bi bi-stars"></i></div><h5>Ready when you are</h5><p>Pick a tool, add some text or choose a note, and your results will appear here.</p></div></div>
+            </div></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var ask = document.getElementById('studioAsk'); if (ask) ask.addEventListener('click', function () { var b = document.getElementById('aiBtn'); if (b) b.click(); });
+    var sel = document.querySelector('#aiTools .tool-note'), kit = document.getElementById('studioKit');
+    if (sel && kit) sel.addEventListener('change', function () {
+        var on = !!sel.value; kit.classList.toggle('disabled', !on); kit.setAttribute('aria-disabled', on ? 'false' : 'true');
+        kit.href = on ? '/notes/' + sel.value + '/study-kit.md' : '#';
+    });
+    var listen = document.getElementById('studioListen'), text = document.querySelector('#aiTools .tool-text');
+    if (listen) {
+        if (!('speechSynthesis' in window)) listen.classList.add('d-none');
+        else listen.addEventListener('click', function () {
+            if (speechSynthesis.speaking) { speechSynthesis.cancel(); listen.innerHTML = '<i class="bi bi-volume-up"></i> Listen aloud'; return; }
+            var t = text.value.trim(); if (!t) return;
+            var u = new SpeechSynthesisUtterance(t.slice(0, 3000)); u.onend = function () { listen.innerHTML = '<i class="bi bi-volume-up"></i> Listen aloud'; };
+            speechSynthesis.speak(u); listen.innerHTML = '<i class="bi bi-stop-circle"></i> Stop';
+        });
+        window.addEventListener('beforeunload', function () { speechSynthesis.cancel(); });
+    }
+})();
+</script>
+{% endblock %}

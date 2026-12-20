@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+{{ page_head('Settings', 'Update your profile, class and password.', 'bi-gear') }}
+<div class="row">
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Branch</label>
+                        <select name="branch" class="form-select">
+                            {% for b in branch_names() %}<option value="{{ b }}"{% if current_user.branch == b %} selected{% endif %}>{{ b }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    {% if current_user.role == 'student' %}
+                    <div class="mb-3">
+                        <label class="form-label">Semester</label>
+                        <select name="semester" class="form-select">
+                            {% for i in range(1, 9) %}
+                            <option value="{{ i }}" {% if current_user.semester==i %}selected{% endif %}>Semester {{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="mb-4">
+                        <label class="form-label">New Password (leave blank to keep)</label>
+                        <input type="password" name="new_password" class="form-control" minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save changes</button>
+                    <a href="{{ url_for('profile') }}" class="btn btn-outline-secondary ms-1">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

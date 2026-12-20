@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin Control Centre{% endblock %}
+{% block content %}
+<div class="bento-grid">
+
+    <section class="bento-card hero-card b-8">
+        <div class="eyebrow mb-2"><i class="bi bi-shield-lock"></i> Administrator</div>
+        <h2 class="greeting"><span id="greet">Welcome</span>, {{ current_user.full_name.split()[0] }}</h2>
+        <p class="text-muted mb-3">Your control centre for people, subjects, branches and AI. {% if no_faculty or idle_faculty or inactive or expired_notes %}Some items need your attention.{% else %}Everything looks good.{% endif %}</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin.faculty', add=1) }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Add faculty</a>
+            <a href="{{ url_for('admin.subjects', add=1) }}" class="btn btn-glass"><i class="bi bi-journal-plus"></i> Add subject</a>
+            <a href="{{ url_for('admin.branches') }}" class="btn btn-glass"><i class="bi bi-diagram-3"></i> Branches</a>
+        </div>
+    </section>
+
+    <a class="bento-card b-4 text-decoration-none text-body d-block" href="{{ url_for('admin.ai_settings') }}">
+        <div class="bc-title"><span class="t"><i class="bi bi-cpu t-ico"></i> AI configuration</span></div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="ftype lg" style="background:var(--accent-soft);color:var(--accent)"><i class="bi bi-stars"></i></span>
+            <div><div class="fw-semibold">{{ ai_mode_label }}</div><div class="status-dot {{ 'ok' if ai_on else 'warn' }} mt-1">{{ 'Gemini connected' if ai_on else 'Offline engine active' }}</div></div>
+        </div>
+        <div class="small text-muted mt-3">{{ 'Chat, summaries and quizzes use Gemini.' if ai_on else 'Add a Gemini API key for smarter answers.' }} <span class="text-primary fw-semibold">Configure <i class="bi bi-arrow-right"></i></span></div>
+    </a>
+
+    <a class="bento-card b-3 keep-half stat-tile" href="{{ url_for('admin.students') }}"><span class="st-ico"><i class="bi bi-people"></i></span><span class="st-val">{{ stats.students }}</span><span class="st-lab">Total students</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-success" href="{{ url_for('admin.faculty') }}"><span class="st-ico"><i class="bi bi-person-badge"></i></span><span class="st-val">{{ stats.faculty }}</span><span class="st-lab">Total faculty</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-warning" href="{{ url_for('admin.subjects') }}"><span class="st-ico"><i class="bi bi-book"></i></span><span class="st-val">{{ stats.subjects }}</span><span class="st-lab">Subjects</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-info" href="{{ url_for('admin.branches') }}"><span class="st-ico"><i class="bi bi-diagram-3"></i></span><span class="st-val">{{ stats.branches }}</span><span class="st-lab">Branches</span><span class="st-sub">{{ stats.notes }} notes · {{ stats.assignments }} assignments</span></a>
+
+    <section class="bento-card b-7">
+        <div class="bc-title"><span class="t"><i class="bi bi-bar-chart-line t-ico"></i> People and subjects by branch</span><a href="{{ url_for('analytics') }}" class="bc-link">Analytics <i class="bi bi-arrow-right"></i></a></div>
+        {% if chart.labels %}<div class="chart-box"><canvas id="branchChart" data-chart='{{ chart|tojson }}'></canvas></div>{% else %}<div class="empty-state py-4"><div class="es-ico"><i class="bi bi-diagram-3"></i></div><h5>No branches yet</h5><p>Add a branch to see this chart.</p></div>{% endif %}
+    </section>
+
+    <section class="bento-card b-5">
+        <div class="bc-title"><span class="t"><i class="bi bi-exclamation-triangle t-ico" style="color:var(--warning)"></i> Needs attention</span></div>
+        {% set any = no_faculty or idle_faculty or inactive or expired_notes %}
+        {% if no_faculty %}<a class="attn" href="{{ url_for('admin.subjects') }}"><span class="attn-n">{{ no_faculty|length }}</span><span class="flex-grow-1 min-w-0"><strong>subject{{ '' if no_faculty|length == 1 else 's' }} with no faculty</strong><small class="d-block text-muted text-truncate">{{ no_faculty[:3]|map(attribute='name')|join(', ') }}{{ '…' if no_faculty|length > 3 }}</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
+        {% if idle_faculty %}<a class="attn" href="{{ url_for('admin.faculty') }}"><span class="attn-n">{{ idle_faculty|length }}</span><span class="flex-grow-1 min-w-0"><strong>faculty with no subjects</strong><small class="d-block text-muted text-truncate">{{ idle_faculty[:3]|map(attribute='full_name')|join(', ') }}{{ '…' if idle_faculty|length > 3 }}</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
+        {% if inactive %}<a class="attn" href="{{ url_for('admin.faculty') }}"><span class="attn-n">{{ inactive }}</span><span class="flex-grow-1"><strong>deactivated account{{ '' if inactive == 1 else 's' }}</strong><small class="d-block text-muted">They cannot log in</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
+        {% if expired_notes %}<a class="attn" href="{{ url_for('notes_list') }}"><span class="attn-n">{{ expired_notes }}</span><span class="flex-grow-1"><strong>expired note{{ '' if expired_notes == 1 else 's' }}</strong><small class="d-block text-muted">Hidden from students</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
+        {% if not any %}<div class="empty-state py-3"><div class="es-ico" style="background:var(--success-soft);color:var(--success)"><i class="bi bi-check2-circle"></i></div><h5>All clear</h5><p>Nothing needs your attention.</p></div>{% endif %}
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-activity t-ico"></i> System activity</span></div>
+        {% for a in activity %}
+        <a class="activity text-decoration-none text-body" href="{{ a.url }}"><span class="a-ico"><i class="bi {{ a.icon }}"></i></span>
+            <span class="min-w-0"><span class="d-block small">{{ a.text }}</span><span class="small text-muted">{{ a.when.strftime('%d %b, %I:%M %p') if a.when }}</span></span></a>
+        {% else %}<p class="small text-muted mb-0">No activity yet.</p>{% endfor %}
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-person-badge t-ico"></i> Faculty management</span><a href="{{ url_for('admin.faculty') }}" class="bc-link">Manage <i class="bi bi-arrow-right"></i></a></div>
+        {% for u in recent_faculty %}
+        <div class="row-item"><span class="avatar-circle sm">{{ u.full_name[0] }}</span>
+            <span class="ri-main"><span class="ri-title d-block">{{ u.full_name }}</span><span class="ri-sub">@{{ u.username }} · {{ u.branch or 'No branch' }}</span></span>
+            <span class="small text-muted">{{ u.created_at.strftime('%d %b') }}</span></div>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-person-plus"></i></div><h5>No faculty yet</h5><p><a href="{{ url_for('admin.faculty', add=1) }}">Add the first one</a>.</p></div>{% endfor %}
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-journal-text t-ico"></i> Recent notes</span><a href="{{ url_for('notes_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        {% for n in recent_notes %}
+        <a href="{{ url_for('note_detail', note_id=n.id) }}" class="row-item"><span class="ftype {{ n.file_type }}"><i class="bi bi-file-earmark-text"></i></span>
+            <span class="ri-main"><span class="ri-title d-block">{{ n.title }}</span><span class="ri-sub">{{ n.subject.name if n.subject else 'Uncategorised' }} · {{ n.uploader.full_name if n.uploader else '—' }}</span></span></a>
+        {% else %}<p class="small text-muted mb-0">No notes yet.</p>{% endfor %}
+    </section>
+
+    <section class="bento-card b-12">
+        <div class="bc-title"><span class="t"><i class="bi bi-grid t-ico"></i> Quick management</span></div>
+        <div class="studio-tools">
+            <a class="studio-tool text-decoration-none" href="{{ url_for('admin.faculty') }}"><i class="bi bi-person-badge"></i><b>Faculty</b><small>Add, edit, reset passwords</small></a>
+            <a class="studio-tool text-decoration-none" href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i><b>Students</b><small>Search and manage accounts</small></a>
+            <a class="studio-tool text-decoration-none" href="{{ url_for('admin.subjects') }}"><i class="bi bi-book"></i><b>Subjects</b><small>By branch and semester</small></a>
+            <a class="studio-tool text-decoration-none" href="{{ url_for('admin.branches') }}"><i class="bi bi-diagram-3"></i><b>Branches</b><small>One list used app-wide</small></a>
+            <a class="studio-tool text-decoration-none" href="{{ url_for('admin.ai_settings') }}"><i class="bi bi-cpu"></i><b>AI settings</b><small>Gemini key and model</small></a>
+            <a class="studio-tool text-decoration-none" href="{{ url_for('analytics') }}"><i class="bi bi-bar-chart-line"></i><b>Analytics</b><small>Views, downloads, submissions</small></a>
+        </div>
+    </section>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>(function () { var h = new Date().getHours(), g = document.getElementById('greet'); if (g) g.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();</script>
+{% endblock %}

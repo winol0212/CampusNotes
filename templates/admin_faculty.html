@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Manage faculty{% endblock %}
+{% macro subject_checks(box_id) %}
+<div class="check-list" id="{{ box_id }}">
+    {% for s in subjects %}
+    <div class="form-check" data-branch="{{ s.branch or '' }}">
+        <input class="form-check-input" type="checkbox" name="subjects" value="{{ s.id }}" id="{{ box_id }}-{{ s.id }}">
+        <label class="form-check-label" for="{{ box_id }}-{{ s.id }}">{{ s.name }} <small class="text-muted">{{ s.branch or 'All branches' }}{{ ', Sem ' ~ s.semester if s.semester }}</small></label>
+    </div>
+    {% endfor %}
+    <div class="checks-empty text-muted small d-none">No subjects for this branch yet. Add them under <a href="{{ url_for('admin.subjects') }}">Subjects</a>.</div>
+</div>
+{% endmacro %}
+{% block content %}
+{% include '_credentials.html' %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h1 class="h3 mb-1"><i class="bi bi-person-badge me-1" style="color:var(--accent)"></i> Faculty</h1>
+        <p class="text-muted mb-0">{{ total }} faculty member{{ '' if total == 1 else 's' }}. Only you can create faculty accounts.</p></div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFacultyModal"><i class="bi bi-person-plus"></i> Add faculty</button>
+</div>
+
+<form method="GET" class="row g-2 mb-3">
+    <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name, username or email…"></div>
+    <div class="col-md-3"><select name="branch" class="form-select" onchange="this.form.submit()"><option value="">All branches</option>{% for b in branches %}<option {{ 'selected' if b == branch }}>{{ b }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Search</button></div>
+    {% if q or branch %}<div class="col-md-2"><a href="{{ url_for('admin.faculty') }}" class="btn btn-link">Clear</a></div>{% endif %}
+</form>
+
+<div class="table-card"><div class="table-responsive">
+    <table class="table align-middle mb-0">
+        <thead><tr><th>Faculty</th><th>Branch</th><th>Teaches</th><th class="text-center">Notes</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for p in people %}
+        {% set im = impact[p.id] %}
+        <tr class="{{ 'row-inactive' if not p.is_active }}">
+            <td><div class="d-flex align-items-center gap-2"><span class="avatar-circle">{{ p.full_name[0] }}</span>
+                <div><div class="fw-semibold">{{ p.full_name }}</div><small class="text-muted">@{{ p.username }} · {{ p.email }}</small></div></div></td>
+            <td>{% if p.branch %}<span class="badge bg-primary-subtle text-primary-emphasis">{{ p.branch }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+            <td style="max-width:280px">{% for l in p.subject_links %}<span class="chip">{{ l.subject.name }}</span>{% else %}<small class="text-muted">None yet</small>{% endfor %}</td>
+            <td class="text-center">{{ im.notes }}</td>
+            <td>{% if p.is_active %}<span class="status-dot ok">Active</span>{% else %}<span class="status-dot off">Deactivated</span>{% endif %}</td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary" title="Edit" data-bs-toggle="modal" data-bs-target="#editFacultyModal"
+                    data-action="{{ url_for('admin.edit_faculty', uid=p.id) }}" data-name="{{ p.full_name }}" data-email="{{ p.email }}" data-branch="{{ p.branch or '' }}"
+                    data-subjects="{{ p.subject_links|map(attribute='subject_id')|join(',') }}"><i class="bi bi-pencil"></i> Edit</button>
+                <form method="POST" action="{{ url_for('admin.reset_password', uid=p.id) }}" class="d-inline" data-confirm="Reset the password for {{ p.full_name }}? Their old password will stop working."><button class="btn btn-sm btn-outline-secondary" title="Reset password"><i class="bi bi-key"></i></button></form>
+                <form method="POST" action="{{ url_for('admin.toggle_user', uid=p.id) }}" class="d-inline" {% if p.is_active %}data-confirm="Deactivate {{ p.full_name }}? They will not be able to log in until you activate them again."{% endif %}><button class="btn btn-sm {{ 'btn-outline-warning' if p.is_active else 'btn-outline-success' }}" title="{{ 'Deactivate' if p.is_active else 'Activate' }}"><i class="bi {{ 'bi-pause-circle' if p.is_active else 'bi-play-circle' }}"></i></button></form>
+                <button class="btn btn-sm btn-outline-danger" title="Remove" data-bs-toggle="modal" data-bs-target="#deleteUserModal"
+                    data-action="{{ url_for('admin.delete_user', uid=p.id) }}" data-name="{{ p.full_name }}" data-username="{{ p.username }}" data-uid="{{ p.id }}" data-role="faculty"
+                    data-impact='{{ im|tojson }}'><i class="bi bi-trash"></i> Remove</button>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-5"><div class="es-ico mx-auto mb-2"><i class="bi bi-person-badge"></i></div>{% if q or branch %}No faculty match your search.{% else %}No faculty yet. Click <strong>Add faculty</strong> to create the first account.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div></div>
+
+<!-- Add faculty -->
+<div class="modal fade" id="addFacultyModal" tabindex="-1" data-auto-add><div class="modal-dialog modal-dialog-centered modal-lg"><form class="modal-content" method="POST" action="{{ url_for('admin.add_faculty') }}" autocomplete="off">
+    <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-person-plus"></i> Add a faculty member</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="full_name" required maxlength="100" placeholder="Dr. Priya Sharma"></div>
+        <div class="col-md-6"><label class="form-label">Branch / department *</label>
+            <select class="form-select" name="branch" id="af-branch" required data-filter-target="#af-subjects"><option value="" disabled selected>Choose…</option>{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><label class="form-label">Username *</label><input class="form-control" name="username" required pattern="[A-Za-z0-9_.]{3,30}" maxlength="30" placeholder="priya.sharma"><div class="form-text">Letters, numbers, dot or underscore.</div></div>
+        <div class="col-md-6"><label class="form-label">Email *</label><input class="form-control" type="email" name="email" required placeholder="priya@college.edu"></div>
+        <div class="col-md-6"><label class="form-label">Password <span class="text-muted">(optional)</span></label>
+            <div class="input-group"><input class="form-control" name="password" id="af-password" minlength="6" placeholder="Leave blank to generate one"><button class="btn btn-outline-secondary" type="button" id="genPw">Generate</button></div></div>
+        <div class="col-12"><label class="form-label">Subjects they teach <span class="text-muted">(optional, you can change this later)</span></label>{{ subject_checks('af-subjects') }}</div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary"><i class="bi bi-check2"></i> Create account</button></div>
+</form></div></div>
+
+<!-- Edit faculty -->
+<div class="modal fade" id="editFacultyModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><form class="modal-content" method="POST" id="editFacultyForm">
+    <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-pencil"></i> Edit faculty</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="full_name" id="ef-name" required maxlength="100"></div>
+        <div class="col-md-6"><label class="form-label">Branch / department *</label><select class="form-select" name="branch" id="ef-branch" required data-filter-target="#ef-subjects">{% for b in branches %}<option>{{ b }}</option>{% endfor %}</select></div>
+        <div class="col-md-12"><label class="form-label">Email *</label><input class="form-control" type="email" name="email" id="ef-email" required></div>
+        <div class="col-12"><label class="form-label">Subjects they teach</label>{{ subject_checks('ef-subjects') }}</div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save changes</button></div>
+</form></div></div>
+
+<!-- Remove person (shared with the students page) -->
+{% include '_delete_user_modal.html' %}
+{% endblock %}

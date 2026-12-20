@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="bento-grid">
+
+    <section class="bento-card hero-card b-8">
+        <div class="eyebrow mb-2"><i class="bi bi-person-workspace"></i> Faculty workspace</div>
+        <h2 class="greeting"><span id="greet">Welcome</span>, {{ current_user.full_name }}</h2>
+        <p class="text-muted mb-3">
+            {% if pending_subs %}<strong class="text-body">{{ pending_subs }}</strong> submission{{ '' if pending_subs == 1 else 's' }} waiting for review.{% else %}No submissions waiting for review.{% endif %}
+            Your notes have been viewed <strong class="text-body">{{ total_views }}</strong> time{{ '' if total_views == 1 else 's' }}.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('upload_note') }}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Upload notes</a>
+            <a href="{{ url_for('create_assignment') }}" class="btn btn-glass"><i class="bi bi-plus-lg"></i> Create assignment</a>
+            <a href="{{ url_for('create_announcement') }}" class="btn btn-glass"><i class="bi bi-megaphone"></i> Announce</a>
+            <a href="{{ url_for('sched.view') }}" class="btn btn-glass"><i class="bi bi-calendar3-week"></i> Manage timetable</a>
+        </div>
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-book t-ico"></i> Subjects you teach</span></div>
+        {% for s in my_subjects %}<span class="chip">{{ s.name }} <small class="opacity-75">{{ s.branch or 'All' }}{{ ', S' ~ s.semester if s.semester }}</small></span>
+        {% else %}<p class="small text-muted mb-0">The administrator has not assigned subjects to you yet. You can still upload notes under any subject.</p>{% endfor %}
+    </section>
+
+    <a class="bento-card b-3 keep-half stat-tile" href="{{ url_for('notes_list') }}"><span class="st-ico"><i class="bi bi-journal-text"></i></span><span class="st-val">{{ total_notes }}</span><span class="st-lab">Notes uploaded</span><span class="st-sub">{{ total_downloads }} downloads</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-info" href="{{ url_for('assignments_list') }}"><span class="st-ico"><i class="bi bi-clipboard2-check"></i></span><span class="st-val">{{ total_assignments }}</span><span class="st-lab">Assignments</span><span class="st-sub">created by you</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-success" href="{{ url_for('analytics') }}"><span class="st-ico"><i class="bi bi-activity"></i></span><span class="st-val">{{ total_views + total_downloads }}</span><span class="st-lab">Student engagement</span><span class="st-sub">{{ total_views }} views · {{ total_downloads }} downloads</span></a>
+    <a class="bento-card b-3 keep-half stat-tile tone-warning" href="{{ url_for('assignments_list') }}"><span class="st-ico"><i class="bi bi-hourglass-split"></i></span><span class="st-val">{{ pending_subs }}</span><span class="st-lab">Pending submissions</span><span class="st-sub">to grade</span></a>
+
+    <section class="bento-card b-6">
+        <div class="bc-title"><span class="t"><i class="bi bi-bar-chart-line t-ico"></i> Assignment performance</span><a href="{{ url_for('analytics') }}" class="bc-link">Analytics <i class="bi bi-arrow-right"></i></a></div>
+        {% if perf.assignments %}
+        <div class="chart-box"><canvas data-cn-chart='{{ {"type":"bar","labels":perf.assignments|map(attribute="title")|list,"datasets":[{"label":"Submitted","data":perf.assignments|map(attribute="submitted")|list},{"label":"Graded","data":perf.assignments|map(attribute="graded")|list}]}|tojson }}'></canvas></div>
+        {% else %}<div class="empty-state py-4"><div class="es-ico"><i class="bi bi-bar-chart"></i></div><h5>No assignment data</h5><p>Create an assignment to see submissions and grading progress.</p></div>{% endif %}
+    </section>
+
+    <section class="bento-card b-6">
+        <div class="bc-title"><span class="t"><i class="bi bi-graph-up-arrow t-ico"></i> Note engagement</span><span class="small text-muted">Top 6 by views</span></div>
+        {% if perf.notes %}
+        <div class="chart-box"><canvas data-cn-chart='{{ {"type":"bar","labels":perf.notes|map(attribute="title")|list,"datasets":[{"label":"Views","data":perf.notes|map(attribute="views")|list},{"label":"Downloads","data":perf.notes|map(attribute="downloads")|list}]}|tojson }}'></canvas></div>
+        {% else %}<div class="empty-state py-4"><div class="es-ico"><i class="bi bi-journal"></i></div><h5>No notes yet</h5><p>Upload notes to start tracking views and downloads.</p></div>{% endif %}
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-people t-ico"></i> Recent student activity</span></div>
+        {% for s in recent_subs %}
+        <a class="row-item" href="{{ url_for('assignment_detail', assignment_id=s.assignment_id) }}">
+            <span class="avatar-circle sm">{{ s.student.full_name[0] if s.student else '?' }}</span>
+            <span class="ri-main"><span class="ri-title d-block">{{ s.student.full_name if s.student else 'Student' }}</span><span class="ri-sub">{{ s.assignment.title[:32] }} · {{ s.submitted_at.strftime('%d %b, %I:%M %p') }}</span></span>
+            <span class="status-dot {{ 'ok' if s.status == 'graded' else 'warn' }}">{{ s.status|capitalize }}</span></a>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-inbox"></i></div><h5>No activity yet</h5><p>Submissions appear here as students hand in work.</p></div>{% endfor %}
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-journal-text t-ico"></i> Recent notes</span><a href="{{ url_for('notes_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        {% for note in my_notes %}
+        <a href="{{ url_for('note_detail', note_id=note.id) }}" class="row-item">
+            <span class="ftype {{ note.file_type }}"><i class="bi bi-file-earmark-text"></i></span>
+            <span class="ri-main"><span class="ri-title d-block">{{ note.title }}</span><span class="ri-sub">{{ note.views }} views · {{ note.downloads }} downloads</span></span></a>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-cloud-arrow-up"></i></div><h5>No notes yet</h5><p><a href="{{ url_for('upload_note') }}">Upload your first note</a>.</p></div>{% endfor %}
+    </section>
+
+    <section class="bento-card b-4">
+        <div class="bc-title"><span class="t"><i class="bi bi-clipboard2-check t-ico"></i> My assignments</span><a href="{{ url_for('assignments_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        {% for a in my_assignments %}
+        <a href="{{ url_for('assignment_detail', assignment_id=a.id) }}" class="row-item">
+            <span class="ftype"><i class="bi bi-clipboard2"></i></span>
+            <span class="ri-main"><span class="ri-title d-block">{{ a.title }}</span><span class="ri-sub">Due {{ a.deadline.strftime('%d %b %Y') }}</span></span>
+            <span class="status-dot {{ 'off' if a.is_past_deadline else 'ok' }}">{{ 'Closed' if a.is_past_deadline else 'Open' }}</span></a>
+        {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-clipboard-plus"></i></div><h5>No assignments</h5><p><a href="{{ url_for('create_assignment') }}">Create one</a> for your class.</p></div>{% endfor %}
+    </section>
+
+    <section class="bento-card b-12">
+        <div class="bc-title"><span class="t"><i class="bi bi-megaphone t-ico"></i> Recent announcements</span><a href="{{ url_for('announcements_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        <div class="row g-2">
+            {% for ann in recent_announcements %}
+            <div class="col-md-6 col-xl-3"><div class="p-3 rounded-3 border h-100" style="background:var(--bg-2)">
+                {% if ann.is_important %}<span class="badge bg-danger mb-2">Important</span>{% endif %}
+                <div class="fw-semibold small">{{ ann.title }}</div>
+                <div class="small text-muted mt-1">{{ ann.created_at.strftime('%d %b %Y') }}{% if ann.author %} · {{ ann.author.full_name }}{% endif %}</div>
+            </div></div>
+            {% else %}<div class="col-12"><p class="small text-muted mb-0">No announcements yet.</p></div>{% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () { var h = new Date().getHours(), g = document.getElementById('greet'); if (g) g.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
+</script>
+{% endblock %}

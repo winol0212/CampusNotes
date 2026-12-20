@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Weak topics{% endblock %}
+{% block content %}
+{% set prep_active = 'weak' %}{% include '_prep_nav.html' %}
+<div class="mb-4"><h1 class="h3 mb-1"><i class="bi bi-bullseye me-1" style="color:var(--accent)"></i> Weak-topic finder</h1>
+    <p class="text-muted mb-0">Built from every quiz and mock test you've taken ({{ quizzes }} so far). Fix the red ones first.</p></div>
+{% if not weak and not strong %}
+<div class="card p-4 text-center"><div class="es-ico mx-auto mb-2"><i class="bi bi-bullseye"></i></div><h5 class="fw-bold mt-2">Nothing to analyse yet</h5>
+    <p class="text-muted">Take a quiz on any note or a mock test. After a few answers, we'll show which topics need work.</p>
+    <div><a href="{{ url_for('prep.mock_test') }}" class="btn btn-primary"><i class="bi bi-stopwatch"></i> Take a mock test</a></div></div>
+{% else %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card"><div class="card-header"><i class="bi bi-exclamation-octagon text-danger"></i> Needs work ({{ weak|length }})</div><div class="card-body">
+            {% for w in weak %}
+            <div class="wt-row">
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between"><strong class="text-truncate">{{ w.topic }}</strong><span class="{{ 'text-danger' if w.accuracy < 40 else 'text-warning' }} fw-bold">{{ w.accuracy }}%</span></div>
+                    <div class="xp-bar my-1"><div style="width:{{ w.accuracy }}%;background:{{ '#ef4444' if w.accuracy < 40 else '#f59e0b' }}"></div></div>
+                    <small class="text-muted">Missed {{ w.wrong }} of {{ w.attempts }} · {{ w.note_title or 'mock test' }}</small>
+                </div>
+                {% if w.note_id %}<div class="d-flex flex-column gap-1 ms-3">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('note_detail', note_id=w.note_id) }}#chat"><i class="bi bi-chat-dots"></i> Ask AI</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('note_detail', note_id=w.note_id) }}#quiz"><i class="bi bi-patch-question"></i> Re-quiz</a></div>{% endif %}
+            </div>
+            {% else %}<p class="text-success mb-0"><i class="bi bi-check-circle-fill"></i> No weak topics. Great job!</p>{% endfor %}
+        </div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-header"><i class="bi bi-trophy text-warning"></i> Strong topics</div><div class="card-body">
+            {% for s in strong %}<div class="d-flex justify-content-between small py-1"><span>{{ s.topic }}</span><strong class="text-success">{{ s.accuracy }}%</strong></div>
+            {% else %}<p class="small text-muted mb-0">Answer topics correctly at least twice to see them here.</p>{% endfor %}</div></div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

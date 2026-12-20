@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from '_macros.html' import page_head %}
+{% block title %}Upload Notes{% endblock %}
+
+{% block content %}
+{{ page_head('Upload notes', 'Share study material. AI builds a summary, topics, flashcards and a quiz automatically.', 'bi-cloud-arrow-up') }}
+<div class="row">
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Title *</label>
+                        <input type="text" name="title" class="form-control" required placeholder="e.g. Unit 1 - Introduction to Python">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Brief description of the content..."></textarea>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Subject</label>
+                            <select name="subject_id" class="form-select" id="subjectSelect" data-subject-select data-branch-select="#branchSelect" data-semester-select="#semesterSelect">
+                                <option value="">{{ '— Select —' }}</option>
+                                {% set mine = my_subject_ids() %}
+                                {% if mine %}<optgroup label="★ Subjects you teach">
+                                    {% for s in subjects if s.id in mine %}<option value="{{ s.id }}" data-branch="{{ s.branch or '' }}" data-semester="{{ s.semester or '' }}">{{ s.label }}</option>{% endfor %}
+                                </optgroup>{% endif %}
+                                <optgroup label="{{ 'Other subjects' if mine else 'Subjects' }}">
+                                    {% for s in subjects if s.id not in mine %}<option value="{{ s.id }}" data-branch="{{ s.branch or '' }}" data-semester="{{ s.semester or '' }}">{{ s.label }}</option>{% endfor %}
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Unit</label>
+                            <input type="text" name="unit" class="form-control" placeholder="e.g. Unit 1, Module 2">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Branch</label>
+                            <select name="branch" class="form-select" id="branchSelect">
+                                {% for b in branch_names() %}<option value="{{ b }}"{% if current_user.branch == b %} selected{% endif %}>{{ b }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Semester</label>
+                            <select name="semester" class="form-select" id="semesterSelect">
+                                <option value="">—</option>
+                                {% for i in range(1, 9) %}
+                                <option value="{{ i }}">Semester {{ i }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">File * (PDF, DOCX, PPTX, TXT — max 16 MB)</label>
+                        <div class="dropzone" id="dropzone">
+                            <i class="bi bi-cloud-arrow-up"></i>
+                            <div class="mt-2" id="dzLabel"><strong>Drag &amp; drop your file here</strong><br><small class="text-muted">or click to browse</small></div>
+                        </div>
+                        <input type="file" id="fileInput" name="file" class="d-none" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt">
+                        <div class="form-text"><i class="bi bi-stars"></i> PDF, DOCX, PPTX and TXT files get instant AI summary, topics, flashcards and quizzes.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">How long should students see this note? *</label>
+                        <div class="row g-2">
+                            <div class="col-md-7">
+                                <select name="expiry" id="expirySelect" class="form-select" required>
+                                    <option value="" disabled selected>Choose a time…</option>
+                                    {% for value, label in EXPIRY_CHOICES %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-5 d-none" id="expiryCustomWrap">
+                                <input type="datetime-local" name="expiry_custom" id="expiryCustom" class="form-control" aria-label="Expiry date and time">
+                            </div>
+                        </div>
+                        <div class="form-text"><i class="bi bi-hourglass-split"></i> When the time ends, the note <strong>disappears from the student section</strong> automatically (list, search, downloads and AI tools). You will still see it, and you can extend it any time.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-upload"></i> Upload &amp; analyse
+                    </button>
+                    <a href="{{ url_for('notes_list') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+    const sel = document.getElementById('expirySelect'), wrap = document.getElementById('expiryCustomWrap'), inp = document.getElementById('expiryCustom');
+    if (!sel) return;
+    const pad = n => String(n).padStart(2, '0');
+    const d = new Date(Date.now() + 3600e3);
+    inp.min = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    sel.addEventListener('change', () => { const c = sel.value === 'custom'; wrap.classList.toggle('d-none', !c); inp.required = c; });
+})();
+</script>
+{% endblock %}

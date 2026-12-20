@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% from '_macros.html' import file_icon %}
+{% block title %}{{ note.title }}{% endblock %}
+
+{% block content %}
+{% set ex = expiry_info(note) %}
+{% set is_owner = current_user.role == 'admin' or (current_user.role == 'faculty' and note.uploader_id == current_user.id) %}
+{% if ex.state != 'none' %}
+<div class="expiry-banner state-{{ ex.state }} mb-3" {% if ex.ms %}data-expires-ms="{{ ex.ms }}" data-reload-on-expiry="1"{% endif %}>
+    <i class="bi bi-hourglass-split"></i>
+    {% if ex.state == 'expired' %}<strong>Expired.</strong> Students can no longer see this note ({{ ex.text }}). Set a new time on the right to bring it back.
+    {% elif current_user.role == 'student' %}<strong>This note will disappear</strong> from your notes in <strong class="expiry-text">{{ ex.text }}</strong>. Read or download what you need before then.
+    {% else %}<strong>Timed note.</strong> Students can see it until {{ note.expires_at.strftime('%d %b %Y, %I:%M %p') }} (<span class="expiry-text">{{ ex.text }}</span>).{% endif %}
+</div>
+{% endif %}
+
+<div class="reader-grid">
+<div class="min-w-0">
+        <div class="card mb-3">
+            <div class="card-body p-4">
+                <div class="d-flex gap-3 align-items-start mb-3">
+                    {{ file_icon(note.file_type, 'lg') }}
+                    <div class="min-w-0">
+                        <div class="d-flex flex-wrap gap-1 mb-2">
+                            {% if note.subject %}<span class="chip">{{ note.subject.name }}</span>{% endif %}
+                            {% if note.unit %}<span class="chip chip-outline">{{ note.unit }}</span>{% endif %}
+                            {% if note.branch %}<span class="chip chip-outline">{{ note.branch }}</span>{% endif %}
+                            {% if note.semester %}<span class="chip chip-outline">Semester {{ note.semester }}</span>{% endif %}
+                            <span class="chip chip-outline">{{ note.file_type|upper }}</span>
+                        </div>
+                        <h1 class="h3 mb-1">{{ note.title }}</h1>
+                        <p class="text-muted mb-0">{{ note.description or 'No description provided.' }}</p>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+                    <span><i class="bi bi-person"></i> {{ note.uploader.full_name if note.uploader else '—' }}</span>
+                    <span><i class="bi bi-calendar3"></i> {{ note.created_at.strftime('%d %b %Y') }}</span>
+                    <span><i class="bi bi-eye"></i> {{ note.views }} views</span>
+                    <span><i class="bi bi-download"></i> {{ note.downloads }} downloads</span>
+                    <span class="rating-stars"><i class="bi bi-star-fill"></i> {{ note.avg_rating }} <span class="text-muted">({{ note.rating_count }})</span></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-primary"><i class="bi bi-download"></i> Download</a>
+                    <form method="POST" action="{{ url_for('toggle_bookmark', note_id=note.id) }}" class="d-inline">
+                        <button type="submit" class="btn btn-outline-{{ 'primary' if is_bookmarked else 'secondary' }}"><i class="bi bi-bookmark{{ '-fill' if is_bookmarked else '' }}"></i> {{ 'Bookmarked' if is_bookmarked else 'Bookmark' }}</button>
+                    </form>
+                    <a href="{{ url_for('download_study_kit', note_id=note.id) }}" class="btn btn-outline-primary" title="Summary, topics, questions and flashcards as Markdown"><i class="bi bi-journal-arrow-down"></i> Study kit</a>
+                    <button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(location.href).then(()=>{this.innerHTML='<i class=&quot;bi bi-check2&quot;></i> Link copied'})"><i class="bi bi-link-45deg"></i> Share</button>
+                    {% if is_owner %}
+                    <form method="POST" action="{{ url_for('delete_note', note_id=note.id) }}" class="d-inline"
+                          onsubmit="return confirm('Delete this note permanently? The uploaded file, ratings, comments and quiz data will be removed. This cannot be undone.');">
+                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Document reader -->
+        <div class="doc-viewer mb-4" id="reader">
+            <div class="dv-bar"><span class="text-truncate"><i class="bi bi-file-earmark-text"></i> {{ note.title }}</span>
+                <a href="{{ url_for('view_note_file', note_id=note.id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> Open full screen</a></div>
+            {% if note.file_type == 'pdf' %}
+            <iframe src="{{ url_for('view_note_file', note_id=note.id) }}#view=FitH" title="PDF preview of {{ note.title }}" loading="lazy"></iframe>
+            {% elif note.file_type == 'txt' %}
+            <iframe src="{{ url_for('view_note_file', note_id=note.id) }}" title="Text preview" loading="lazy" style="background:var(--card)"></iframe>
+            {% else %}
+            <div class="dv-fallback"><div class="es-ico mx-auto mb-2" style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:1.5rem"><i class="bi bi-file-earmark-richtext"></i></div>
+                <h5>Preview isn't available for {{ note.file_type|upper }} files</h5><p class="text-muted small mb-3">Download the file to read it, or use the AI Study Studio below, which works from the extracted text.</p>
+                <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-primary btn-sm"><i class="bi bi-download"></i> Download</a></div>
+            {% endif %}
+        </div>
+
+        <!-- AI Study Studio -->
+        <div class="ai-box ai-glow p-4 mb-4" id="studio" data-note-id="{{ note.id }}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h4 class="fw-bold mb-0"><i class="bi bi-stars" style="color:var(--accent)"></i> AI Study Studio</h4>
+                <span class="ai-badge {{ 'live' if ai_mode == 'Gemini AI' }}"><i class="bi bi-circle-fill"></i> {{ ai_mode }}</span>
+            </div>
+            <ul class="nav nav-pills ai-tabs mb-3" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button"><i class="bi bi-card-text"></i> Summary</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-questions" type="button"><i class="bi bi-question-circle"></i> Q&amp;A</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-cards" data-studio-tab="cards" type="button"><i class="bi bi-layers"></i> Flashcards</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-quiz" data-studio-tab="quiz" type="button"><i class="bi bi-patch-question"></i> Quiz</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-chat" type="button"><i class="bi bi-chat-dots"></i> Ask AI</button></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="tab-overview">
+                    {% if note.summary %}
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h6 class="mb-0" style="color:var(--accent-text)"><i class="bi bi-card-text"></i> AI summary</h6>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-secondary" id="listenBtn" type="button"><i class="bi bi-volume-up"></i> Listen aloud</button>
+                            <button class="btn btn-sm btn-outline-secondary" id="copyBtn" type="button"><i class="bi bi-clipboard"></i> Copy</button>
+                        </div>
+                    </div>
+                    <p id="summaryText" class="mb-4">{{ note.summary }}</p>
+                    {% endif %}
+                    {% if topics %}
+                    <h6 style="color:var(--accent-text)"><i class="bi bi-lightbulb"></i> Important topics</h6>
+                    <div>{% for t in topics %}<span class="topic-badge">{{ t }}</span>{% endfor %}</div>
+                    {% endif %}
+                    {% if not note.summary and not topics %}
+                    <p class="text-muted mb-0">AI analysis isn't available for this file. Upload a PDF, DOCX, PPTX or TXT with readable text for full features.</p>
+                    {% endif %}
+                </div>
+
+                <div class="tab-pane fade" id="tab-questions">
+                    {% for key, label, cls in [('4_mark','Short answer · 4 marks','mark-badge-4'),('7_mark','Long answer · 7 marks','mark-badge-7'),('10_mark','Long answer · 10 marks','mark-badge-10')] %}
+                    {% if questions and questions.get(key) %}
+                    <div class="mb-3">
+                        <span class="badge {{ cls }} mb-2">{{ label }}</span>
+                        {% for q in questions[key] %}<div class="question-card mb-2">{{ loop.index }}. {{ q }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% if not questions %}<p class="text-muted">No questions generated for this note.</p>{% endif %}
+                </div>
+
+                <div class="tab-pane fade" id="tab-cards">
+                    <div id="cardsBox"></div>
+                    {% if current_user.role == 'student' %}
+                    <div class="text-center mt-3"><button class="btn btn-sm btn-outline-primary" id="enrollBtn" type="button" data-url="{{ url_for('prep.api_enroll', note_id=note.id) }}"><i class="bi bi-alarm"></i> Add to revision schedule</button>
+                        <div class="small text-muted mt-1" id="enrollMsg">Get reminded to review these cards at the best times (1, 3, 7, 14… days).</div></div>
+                    {% endif %}
+                    <div class="text-center mt-3"><span class="ai-badge"><i class="bi bi-circle-fill"></i> <span id="cardsMode">…</span></span></div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-quiz">
+                    <div id="quizBox"></div>
+                    <div class="text-center mt-3"><span class="ai-badge"><i class="bi bi-circle-fill"></i> <span id="quizMode">…</span></span></div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-chat">
+                    <div class="chat-log mb-2" id="noteChatLog"></div>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button class="sugg note-sugg" type="button">Summarise the key points</button>
+                        <button class="sugg note-sugg" type="button">What are the main definitions?</button>
+                        <button class="sugg note-sugg" type="button">Give me an exam tip</button>
+                    </div>
+                    <form id="noteChatForm" class="input-group">
+                        <input id="noteChatInput" class="form-control" placeholder="Ask about this note…" maxlength="500" autocomplete="off">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-send-fill"></i></button>
+                    </form>
+                    <div class="d-flex justify-content-between align-items-center small text-muted mt-2"><span>Answering with: <span id="chatMode">{{ ai_mode }}</span></span><button type="button" class="btn btn-sm btn-ghost" id="noteChatClear"><i class="bi bi-trash3"></i> Clear chat</button></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Doubt board -->
+        <div class="card mb-4" id="doubts">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-patch-question"></i> Doubt board ({{ doubts|length }})</span>
+                <a href="{{ url_for('prep.doubts') }}" class="small">All doubts →</a>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('prep.add_doubt', note_id=note.id) }}" class="mb-3">
+                    <input type="hidden" name="next" value="{{ url_for('note_detail', note_id=note.id) }}#doubts">
+                    <textarea class="form-control mb-2" name="body" rows="2" minlength="8" maxlength="2000" placeholder="Don't understand something in this note? Ask here…" required></textarea>
+                    <button class="btn btn-primary btn-sm"><i class="bi bi-send"></i> Post doubt</button>
+                </form>
+                {% for d in doubts %}
+                {% set next_url = url_for('note_detail', note_id=note.id) ~ '#doubts' %}{% set show_note = false %}
+                <div class="{{ 'mt-3 pt-3 border-top' if not loop.first }}">{% include '_doubt.html' %}</div>
+                {% else %}
+                <p class="text-muted small mb-0">No doubts yet. Be the first to ask.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Comments -->
+        <div class="card">
+            <div class="card-header"><i class="bi bi-chat-dots"></i> Comments ({{ comments|length }})</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('add_comment', note_id=note.id) }}" class="mb-4">
+                    <div class="input-group">
+                        <input type="text" name="content" class="form-control" placeholder="Add a comment..." required>
+                        <button class="btn btn-primary" type="submit">Post</button>
+                    </div>
+                </form>
+                {% for c in comments %}
+                <div class="comment">
+                    <span class="avatar-circle sm">{{ c.user.full_name[0] }}</span>
+                    <div>
+                        <strong>{{ c.user.full_name }}</strong>
+                        <small class="text-muted ms-2">{{ c.created_at.strftime('%d %b %Y %H:%M') }}</small>
+                        <p class="mb-0 mt-1">{{ c.content }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted text-center small mb-0">No comments yet. Be the first!</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="reader-side">
+        <!-- Rate -->
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-star"></i> Rate this note</div>
+            <div class="card-body text-center">
+                <form method="POST" action="{{ url_for('rate_note', note_id=note.id) }}">
+                    <input type="hidden" name="score" id="rating-score" value="{{ user_rating.score if user_rating else 0 }}">
+                    <div class="mb-3 star-rate">
+                        {% for i in range(1, 6) %}
+                        <i class="bi bi-star{{ '-fill text-warning' if user_rating and user_rating.score >= i else '' }} rate-star" 
+                           style="cursor:pointer" onclick="setRating({{ i }})"></i>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">Submit Rating</button>
+                </form>
+            </div>
+        </div>
+
+        {% if is_owner %}
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-hourglass-split"></i> Visibility timer</div>
+            <div class="card-body">
+                <p class="small mb-3">{% if ex.state == 'none' %}<span class="badge bg-secondary">No expiry</span> Students can always see this note.{% elif ex.state == 'expired' %}<span class="badge bg-danger">Hidden</span> from students since {{ note.expires_at.strftime('%d %b, %I:%M %p') }}.{% else %}<span class="badge bg-warning text-dark">Visible</span> to students until {{ note.expires_at.strftime('%d %b, %I:%M %p') }}.{% endif %}</p>
+                <form method="POST" action="{{ url_for('set_note_expiry', note_id=note.id) }}">
+                    <label class="form-label small">{{ 'Bring it back for' if ex.state == 'expired' else 'Change timer' }}</label>
+                    <select name="expiry" class="form-select form-select-sm mb-2" required data-expiry-auto>
+                        <option value="" disabled selected>Choose…</option>
+                        {% for value, label in EXPIRY_CHOICES %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                    </select>
+                    <input type="datetime-local" name="expiry_custom" class="form-control form-control-sm mb-2 d-none">
+                    <button class="btn btn-sm btn-primary w-100">Update timer</button>
+                </form>
+                {% if ex.state != 'expired' %}
+                <form method="POST" action="{{ url_for('set_note_expiry', note_id=note.id) }}" data-confirm="Hide this note from students right now?">
+                    <input type="hidden" name="action" value="expire_now">
+                    <button class="btn btn-sm btn-outline-danger w-100 mt-2"><i class="bi bi-eye-slash"></i> Hide from students now</button>
+                </form>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if related %}
+        <div class="card mb-3">
+            <div class="card-header"><i class="bi bi-diagram-3"></i> More in {{ note.subject.name }}</div>
+            <div class="list-group list-group-flush">
+                {% for r in related %}
+                <a href="{{ url_for('note_detail', note_id=r.id) }}" class="list-group-item list-group-item-action">
+                    <div class="fw-semibold small">{{ r.title[:45] }}</div>
+                    <small class="text-muted"><i class="bi bi-eye"></i> {{ r.views }} · <i class="bi bi-star-fill text-warning"></i> {{ r.avg_rating }}</small>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-info-circle"></i> File info</div>
+            <div class="card-body py-2">
+                <div class="kv"><span>Type</span><b>{{ note.file_type|upper }}</b></div>
+                <div class="kv"><span>Size</span><b>{{ ((note.file_size or 0) / 1024)|round(1) }} KB</b></div>
+                <div class="kv"><span>Uploaded</span><b>{{ note.created_at.strftime('%d %b %Y') }}</b></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function setRating(score) {
+    document.getElementById('rating-score').value = score;
+    document.querySelectorAll('.rate-star').forEach(function(star, idx) {
+        if (idx < score) {
+            star.classList.add('bi-star-fill', 'text-warning');
+            star.classList.remove('bi-star');
+        } else {
+            star.classList.remove('bi-star-fill', 'text-warning');
+            star.classList.add('bi-star');
+        }
+    });
+}
+</script>
+{% endblock %}

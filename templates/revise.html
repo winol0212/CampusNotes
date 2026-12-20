@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Revise{% endblock %}
+{% block content %}
+{% set prep_active = 'revise' %}{% include '_prep_nav.html' %}
+<div class="mb-4"><h1 class="h3 mb-1"><i class="bi bi-arrow-repeat me-1" style="color:var(--accent)"></i> Revise with spaced repetition</h1>
+    <p class="text-muted mb-0">Cards you struggle with come back soon; cards you know come back later. This is the fastest way to remember things for the exam.</p></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-4"><div class="card p-3 text-center"><div class="fs-2 fw-bold font-display" id="dueNum">{{ due }}</div><small class="text-muted">Due today</small></div></div>
+    <div class="col-4"><div class="card p-3 text-center"><div class="fs-2 fw-bold font-display">{{ total }}</div><small class="text-muted">In your schedule</small></div></div>
+    <div class="col-4"><div class="card p-3 text-center"><div class="fs-2 fw-bold font-display">{{ mastered }}</div><small class="text-muted">Well known</small></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card"><div class="card-body p-4" id="reviewBox" data-due="{{ due }}">
+            {% if total == 0 %}
+            <div class="text-center py-4"><div class="es-ico mx-auto mb-2"><i class="bi bi-layers"></i></div><h5 class="fw-bold mt-2">Your revision schedule is empty</h5>
+                <p class="text-muted">Open any note, go to <strong>Flashcards</strong> and press <strong>Add to revision schedule</strong>. Cards will then appear here on the right days.</p>
+                <a href="{{ url_for('notes_list') }}" class="btn btn-primary"><i class="bi bi-file-earmark-text"></i> Browse notes</a></div>
+            {% elif due == 0 %}
+            <div class="text-center py-4"><div class="es-ico mx-auto mb-2"><i class="bi bi-check2-circle"></i></div><h5 class="fw-bold mt-2">All caught up!</h5><p class="text-muted mb-0">No cards due today. Come back tomorrow, or add more cards from your notes.</p></div>
+            {% else %}
+            <div class="text-center py-3"><div class="es-ico mx-auto mb-2"><i class="bi bi-collection"></i></div><h5 class="fw-bold">{{ due }} card{{ '' if due == 1 else 's' }} ready</h5>
+                <p class="text-muted">Read the question, try to answer from memory, then flip and rate yourself honestly.</p>
+                <button class="btn btn-primary btn-lg" id="startReview"><i class="bi bi-play-fill"></i> Start revision</button></div>
+            {% endif %}
+        </div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-header"><i class="bi bi-calendar3"></i> Coming up</div><div class="card-body">
+            {% for d, n in upcoming %}<div class="d-flex justify-content-between small py-1"><span>{{ d.strftime('%a %d %b') }}</span><strong>{{ n }} card{{ '' if n == 1 else 's' }}</strong></div>
+            {% else %}<p class="small text-muted mb-0">Nothing scheduled yet.</p>{% endfor %}
+        </div></div>
+    </div>
+</div>
+{% endblock %}

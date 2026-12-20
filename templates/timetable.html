@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}My timetable{% endblock %}
+{% block content %}
+<div class="no-print">{% set prep_active = 'planner' %}{% include '_prep_nav.html' %}</div>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div><h1 class="h3 mb-1"><i class="bi bi-table me-1" style="color:var(--accent)"></i> My exam timetable</h1>
+        <p class="text-muted mb-0">{{ current_user.full_name }} · {{ total_hours }} h planned · {{ done_hours }} h completed</p></div>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print / Save as PDF</button>
+        <a class="btn btn-outline-primary" href="{{ url_for('prep.timetable_ics') }}"><i class="bi bi-calendar-plus"></i> Add to calendar (.ics)</a>
+        <form method="POST" action="{{ url_for('prep.generate') }}"><button class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat"></i> Rebuild</button></form>
+    </div>
+</div>
+{% if upcoming_exams %}
+<div class="d-flex flex-wrap gap-2 mb-3">{% for e in upcoming_exams %}<span class="badge bg-danger-subtle text-danger-emphasis fw-normal py-2 px-3"><i class="bi bi-flag-fill"></i> {{ e.name }}: {{ e.exam_date.strftime('%a %d %b') }}</span>{% endfor %}</div>
+{% endif %}
+{% for d, sess in days %}
+<div class="card mb-2 tt-day {{ 'tt-today' if d == today }} {{ 'tt-past' if d < today }}">
+    <div class="card-body py-2 d-flex gap-3 align-items-start">
+        <div class="agenda-date">{{ d.strftime('%a') }}<b>{{ d.strftime('%d') }}</b><small>{{ d.strftime('%b') }}</small></div>
+        <div class="flex-grow-1">
+            {% for s in sess %}
+            <div class="py-1 d-flex align-items-center gap-2 {{ 'text-decoration-line-through text-muted' if s.done }}">
+                <span class="dot kind-{{ s.kind }}"></span>
+                <span><strong>{{ exams[s.exam_id].name }}</strong>: {{ s.topic }} <span class="text-muted">· {{ s.minutes }} min</span></span>
+                {% if s.done %}<i class="bi bi-check-circle-fill text-success ms-auto"></i>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% if d == today %}<span class="badge bg-primary">Today</span>{% endif %}
+    </div>
+</div>
+{% else %}
+<div class="card p-4 text-center text-muted">No timetable yet. <a href="{{ url_for('prep.planner_home') }}">Add an exam</a> to generate one.</div>
+{% endfor %}
+{% endblock %}
