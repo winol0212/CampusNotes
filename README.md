@@ -2,7 +2,7 @@
 
 This release is a **front-end redesign** of the existing Flask app. Routes, models, database schema, auth, roles, CSRF, uploads and features are unchanged. The public repository does not include a database or uploaded files; a fresh SQLite database with demo accounts is created on first run.
 
-[![CampusNotes home page](docs/screenshot.jpg)](https://campusnotes-p0ix.onrender.com)
+[![CampusNotes home page](CampusNotes/docs/screenshot.jpg)](https://campusnotes-p0ix.onrender.com)
 
 **▶ Live demo:** [https://campusnotes-p0ix.onrender.com](https://campusnotes-p0ix.onrender.com) *(free tier — the first load may take ~30–60 seconds to wake up)*
 
