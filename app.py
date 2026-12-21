@@ -1118,7 +1118,11 @@ def init_db():
         db.session.commit()
         # Rich demo content on every boot (idempotent, keyed inserts only),
         # so the public demo never shows empty pages after a restart.
-        demo_seed.seed_demo_content(app.config['UPLOAD_FOLDER'])
+        try:
+            demo_seed.seed_demo_content(app.config['UPLOAD_FOLDER'])
+        except Exception as exc:  # never let demo seeding stop the site booting
+            db.session.rollback()
+            print(f'[demo_seed] seeding failed, continuing without it: {exc!r}')
         print("Database initialized with sample data.")
         print("Login credentials:")
         print("  Admin   -> admin / admin123")
