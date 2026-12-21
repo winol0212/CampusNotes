@@ -47,7 +47,7 @@ The administrator now has a proper control panel (**Admin** menu in the top bar)
 | **Subjects** | **Add subjects per branch and semester** (or as a *common* subject for all branches), assign the faculty who teach them, edit, and **remove**. Codes are generated automatically (e.g. `MCA3-DBM`). |
 | **Branches** | One managed list of branches used by every form (registration, notes, assignments, subjects, timetable). Add a branch, then add its subjects. |
 
-**Removing people is safe.** When a faculty member is removed, everything they *created* for the class (notes, assignments, announcements, question papers, important questions, timetable periods, doubt answers) is **transferred** to another faculty/admin you choose, so nothing is lost. Only their personal data (bookmarks, ratings, notifications) is deleted. You must type the username to confirm. **Removing a subject** lets you move its notes, assignments and papers to another subject, or leave notes/assignments uncategorised.
+**Removing people is safe.** When a faculty member is removed, everything they *created* for the class (notes, assignments, announcements, question papers, important topics, timetable periods, doubt answers) is **transferred** to another faculty/admin you choose, so nothing is lost. Only their personal data (bookmarks, ratings, notifications) is deleted. You must type the username to confirm. **Removing a subject** lets you move its notes, assignments and papers to another subject, or leave notes/assignments uncategorised.
 
 **Branch-aware forms.** On *Upload note* and *New assignment*, choosing a branch shows only that branch's subjects (plus common ones), the faculty member's own subjects are listed first, and picking a subject fills in its semester.
 
@@ -86,7 +86,7 @@ A new **Exam Prep** menu (students) with everything needed to plan and revise:
 | **Weak-topic finder** | Exam Prep → Weak topics | Built from your quiz and mock-test answers; links to the note's quiz or AI chat. |
 | **Mock tests** | Exam Prep → Mock test | Timed exam from your notes, question palette, flagging, auto-submit, full report. |
 | **Previous papers** | Exam Prep → Papers | Faculty upload papers per subject; students download. **Most repeated questions** and frequent topics are detected automatically. |
-| **Important questions** | Exam Prep → Important Qs | Faculty post "likely in exam" questions; students tick them as prepared. |
+| **Important topics** | Exam Prep → Important Topics | Faculty post "likely in exam" topics; students tick them as prepared. |
 | **Study stats** | Exam Prep → Stats | Weekly chart, streak and 12-week heat-map. Finished focus timers are logged automatically; you can also log time by hand. |
 | **Doubt board** | Exam Prep → Doubts, and on every note | Ask, reply, mark resolved, or get an AI-suggested answer from the note. Notifications are sent on new doubts and replies. |
 | **Download timetable** | Planner → Full timetable | **Print / Save as PDF** (always prints in light colours) and **.ics calendar export** for Google / Apple / Outlook calendars. |

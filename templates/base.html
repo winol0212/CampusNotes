@@ -75,7 +75,7 @@
                 {{ sb(url_for('prep.stats'), 'bi-graph-up', 'Study Stats', ep == 'prep.stats') }}
                 {% endif %}
                 {{ sb(url_for('prep.papers'), 'bi-file-earmark-text', 'Previous Papers', ep == 'prep.papers') }}
-                {{ sb(url_for('prep.important'), 'bi-star', 'Important Questions', ep == 'prep.important') }}
+                {{ sb(url_for('prep.important'), 'bi-star', 'Important Topics', ep == 'prep.important') }}
                 {{ sb(url_for('prep.doubts'), 'bi-chat-left-dots', 'Doubt Board', ep == 'prep.doubts') }}
             </div>
 
@@ -174,7 +174,7 @@
         {"title":"Notifications","url":"{{ url_for('notifications') }}","icon":"bi-bell","sub":"Your alerts"},
         {"title":"Profile","url":"{{ url_for('profile') }}","icon":"bi-person","sub":"Your account"},
         {"title":"Previous papers","url":"{{ url_for('prep.papers') }}","icon":"bi-file-earmark-text","sub":"Question papers & repeated questions"},
-        {"title":"Important questions","url":"{{ url_for('prep.important') }}","icon":"bi-star","sub":"Likely in exam"},
+        {"title":"Important topics","url":"{{ url_for('prep.important') }}","icon":"bi-star","sub":"Likely in exam"},
         {"title":"Doubt board","url":"{{ url_for('prep.doubts') }}","icon":"bi-chat-left-dots","sub":"Ask & answer"}
         {% if role == 'admin' %},{"title":"Admin: Faculty","url":"{{ url_for('admin.faculty') }}","icon":"bi-person-badge","sub":"Add, edit or remove faculty"},
         {"title":"Admin: Students","url":"{{ url_for('admin.students') }}","icon":"bi-people","sub":"Manage student accounts"},

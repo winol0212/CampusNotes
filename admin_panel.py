@@ -9,7 +9,7 @@ AI Chatbot: Gemini API key, model, on/off and a 'test connection' button
 
 Removing people is done carefully:
   * Things a faculty member CREATED for the class (notes, assignments, announcements,
-    question papers, important questions, timetable periods, answers on the doubt board)
+    question papers, important topics, timetable periods, answers on the doubt board)
     are TRANSFERRED to another faculty/admin, never deleted.
   * Things that are only that person's own (bookmarks, ratings, notifications, quiz history,
     exam plans, submissions...) are deleted with them.
@@ -479,7 +479,7 @@ def delete_subject(sid):
     elif counts['notes'] or counts['assignments']:
         msg += f' {counts["notes"]} note(s) and {counts["assignments"]} assignment(s) are now uncategorised.'
     if not target and (counts['papers'] or counts['questions']):
-        msg += f' Deleted {counts["papers"]} paper(s) and {counts["questions"]} important question(s) that belonged to it.'
+        msg += f' Deleted {counts["papers"]} paper(s) and {counts["questions"]} important topic(s) that belonged to it.'
     flash(msg, 'success')
     return redirect(url_for('admin.subjects'))
 

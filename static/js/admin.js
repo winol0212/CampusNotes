@@ -57,7 +57,7 @@
             $('#du-faculty').classList.toggle('d-none', !isFaculty);
             if (isFaculty) {
                 const im = JSON.parse(b.dataset.impact || '{}');
-                const rows = [['notes', 'note'], ['assignments', 'assignment'], ['papers', 'question paper'], ['questions', 'important question'], ['announcements', 'announcement'], ['periods', 'timetable period']]
+                const rows = [['notes', 'note'], ['assignments', 'assignment'], ['papers', 'question paper'], ['questions', 'important topic'], ['announcements', 'announcement'], ['periods', 'timetable period']]
                     .filter(([k]) => im[k]).map(([k, w]) => `<span class="chip">${im[k]} ${w}${im[k] === 1 ? '' : 's'}</span>`);
                 $('#du-impact').innerHTML = rows.length ? rows.join(' ') : '<span class="text-muted">They have not created anything yet.</span>';
                 $$('#du-heir option').forEach(o => { o.hidden = o.disabled = o.value === b.dataset.uid; });
@@ -89,7 +89,7 @@
         const b = e.relatedTarget; if (!b) return;
         $('#deleteSubjectForm').action = b.dataset.action; $('#ds-name').textContent = b.dataset.name;
         const im = JSON.parse(b.dataset.impact || '{}');
-        const parts = [['notes', 'note'], ['assignments', 'assignment'], ['papers', 'question paper'], ['questions', 'important question']]
+        const parts = [['notes', 'note'], ['assignments', 'assignment'], ['papers', 'question paper'], ['questions', 'important topic']]
             .filter(([k]) => im[k]).map(([k, w]) => `<strong>${im[k]}</strong> ${w}${im[k] === 1 ? '' : 's'}`);
         $('#ds-impact').innerHTML = parts.length ? 'This subject currently has: ' + parts.join(', ') + '.' : 'Nothing uses this subject yet, so it can be removed safely.';
         $$('#ds-move option').forEach(o => { o.hidden = o.disabled = o.value === b.dataset.sid; });

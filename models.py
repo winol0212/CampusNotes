@@ -312,7 +312,7 @@ class PreviousPaper(db.Model):
 
 
 class ImportantQuestion(db.Model):
-    """'Likely in exam' questions posted by faculty."""
+    """'Likely in exam' topics posted by faculty."""
     __tablename__ = 'important_questions'
     id = db.Column(db.Integer, primary_key=True)
     subject_id = db.Column(db.Integer, db.ForeignKey('subjects.id'), nullable=False)

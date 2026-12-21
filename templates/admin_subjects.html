@@ -77,7 +77,7 @@
         <div class="du-box mb-3" id="ds-impact"></div>
         <label class="form-label small mb-1">What should happen to its notes, assignments, papers and questions?</label>
         <select name="move_to" id="ds-move" class="form-select">
-            <option value="">Do not move: notes and assignments become uncategorised; papers and important questions are deleted</option>
+            <option value="">Do not move: notes and assignments become uncategorised; papers and important topics are deleted</option>
             {% for s in all_subjects %}<option value="{{ s.id }}">Move everything to: {{ s.label }}</option>{% endfor %}
         </select>
     </div>

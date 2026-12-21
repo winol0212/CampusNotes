@@ -2,7 +2,7 @@
 Exam-preparation features (blueprint)
 =====================================
 Planner + timetable, syllabus tracker, spaced-repetition revision, mock tests,
-weak-topic finder, previous papers, important questions, study stats, doubt board.
+weak-topic finder, previous papers, important topics, study stats, doubt board.
 """
 import os
 import re
@@ -713,7 +713,7 @@ def delete_paper(pid):
 
 
 # ==========================================================================
-# 8. IMPORTANT QUESTIONS
+# 8. IMPORTANT TOPICS
 # ==========================================================================
 @bp.route('/important-questions')
 @login_required
@@ -738,13 +738,13 @@ def add_important():
     text = (request.form.get('question') or '').strip()
     subject_id = request.form.get('subject_id', type=int)
     if not text or not subject_id:
-        flash('Choose a subject and write the question.', 'danger')
+        flash('Choose a subject and write the topic.', 'danger')
         return redirect(url_for('prep.important'))
     db.session.add(ImportantQuestion(subject_id=subject_id, question=text[:1000], marks=request.form.get('marks', type=int),
                                      hint=(request.form.get('hint') or '').strip()[:500] or None,
                                      creator_id=current_user.id))
     db.session.commit()
-    flash('Important question added.', 'success')
+    flash('Important topic added.', 'success')
     return redirect(url_for('prep.important', subject_id=subject_id))
 
 
