@@ -195,8 +195,14 @@ def _resolve_class():
     if not sem:
         sem = us
         if not sem and branch:
+            # Default to the semester most students of this branch belong to
+            # (the demo students are MCA Sem 3), then any posted timetable.
+            common = db.session.query(User.semester, func.count(User.id)).filter(
+                User.role == 'student', branch_is(User.branch, branch),
+                User.semester.isnot(None)).group_by(User.semester) \
+                .order_by(func.count(User.id).desc()).first()
             first = TimetableEntry.query.filter_by(branch=branch).order_by(TimetableEntry.semester).first()
-            sem = first.semester if first else 1
+            sem = common[0] if common else (first.semester if first else 3)
     if current_user.role == 'student' and ub and us:           # students always see their own class
         branch, sem, own_class = ub, us, True
     return branch, sem, own_class

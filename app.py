@@ -16,6 +16,7 @@ from models import (db, User, Subject, Note, Assignment, Submission, Rating,
                     QuizAttempt, QuizAnswer, Doubt, PreviousPaper, FacultySubject)
 import access
 import catalog
+import demo_seed
 from admin_panel import bp as admin_bp, overview as admin_overview
 from class_schedule import bp as sched_bp, next_class_for, entries_for_class, class_of
 from exam_prep import bp as exam_prep_bp, prep_snapshot, focus_minutes_by_day
@@ -182,6 +183,29 @@ def login():
             return redirect(next_page or url_for('dashboard'))
         flash('Invalid username or password.', 'danger')
     return render_template('login.html')
+
+DEMO_ACCOUNTS = {'admin', 'faculty1', 'student1'}
+
+
+@app.route('/login/demo', methods=['POST'])
+def demo_login():
+    """One-tap demo login from the login page role buttons."""
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    username = request.form.get('username', '').strip()
+    user = User.query.filter_by(username=username).first() if username in DEMO_ACCOUNTS else None
+    if user and user.is_active:
+        login_user(user, remember=True)
+        flash(f'Welcome back, {user.full_name}!', 'success')
+        return redirect(url_for('dashboard'))
+    flash('That demo account is not available right now.', 'danger')
+    return redirect(url_for('login'))
+
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template('404.html'), 404
+
 
 @app.route('/logout')
 @login_required
@@ -1092,6 +1116,9 @@ def init_db():
                 db.session.add(s)
         
         db.session.commit()
+        # Rich demo content on every boot (idempotent, keyed inserts only),
+        # so the public demo never shows empty pages after a restart.
+        demo_seed.seed_demo_content(app.config['UPLOAD_FOLDER'])
         print("Database initialized with sample data.")
         print("Login credentials:")
         print("  Admin   -> admin / admin123")

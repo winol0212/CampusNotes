@@ -171,6 +171,13 @@ chmod +x run.sh
 | Student | student1   | student123   |
 | Student | student2   | student123   |
 
+On the login page, the Admin / Faculty / Student demo buttons log you in with one tap.
+Every boot also seeds rich demo content for MCA Semester 3 (idempotently, only what's
+missing — see `demo_seed.py`): 10 notes with AI summaries/flashcards/quizzes, 5 assignments,
+announcements, the weekly class timetable, previous question papers, Important Topics,
+exam-planner/syllabus data, Focus Areas quiz history and doubt-board threads, so no page
+of the public demo starts empty.
+
 ---
 
 ## Project Structure (All folders included)

@@ -32,10 +32,11 @@
             </form>
             <div class="divider-text">or try a demo account</div>
             <div class="row g-2">
-                {% for role, u, p in [('Admin','admin','admin123'),('Faculty','faculty1','faculty123'),('Student','student1','student123')] %}
-                <div class="col-4"><button type="button" class="demo-chip" data-u="{{ u }}" data-p="{{ p }}"><i class="bi bi-person-badge"></i> {{ role }}</button></div>
+                {% for role, u in [('Admin','admin'),('Faculty','faculty1'),('Student','student1')] %}
+                <div class="col-4"><form method="POST" action="{{ url_for('demo_login') }}"><input type="hidden" name="username" value="{{ u }}"><button type="submit" class="demo-chip" data-u="{{ u }}" title="Log in instantly as the demo {{ role|lower }}"><i class="bi bi-person-badge"></i> {{ role }}</button></form></div>
                 {% endfor %}
             </div>
+            <p class="text-center small text-muted mt-2 mb-0">One tap logs you straight in — no password needed.</p>
             <p class="text-center mt-4 mb-0 small text-muted">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
         </div>
     </div>
@@ -46,12 +47,10 @@
 {% block extra_js %}
 <script>
 (function () {
-    const u = document.getElementById('lgUser'), p = document.getElementById('lgPass');
-    function fill(user, pw) { u.value = user; p.value = pw; p.focus(); }
-    document.querySelectorAll('.demo-chip').forEach(b => b.addEventListener('click', () => fill(b.dataset.u, b.dataset.p)));
+    const p = document.getElementById('lgPass');
     const demo = new URLSearchParams(location.search).get('demo');
     const chip = demo && document.querySelector('.demo-chip[data-u="' + CSS.escape(demo) + '"]');
-    if (chip) fill(chip.dataset.u, chip.dataset.p);
+    if (chip) chip.click();
     document.getElementById('togglePw').addEventListener('click', function () {
         const show = p.type === 'password'; p.type = show ? 'text' : 'password';
         this.innerHTML = '<i class="bi bi-eye' + (show ? '-slash' : '') + '"></i>';

@@ -8,12 +8,18 @@
     <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#askBox"><i class="bi bi-plus-lg"></i> Ask a doubt</button>
 </div>
 <div class="collapse {{ 'show' if preselect }} mb-4" id="askBox"><div class="card"><div class="card-body">
+    {% if not notes %}
+    <div class="alert alert-warning mb-0"><i class="bi bi-info-circle"></i> There are no notes available for your class yet,
+        so a doubt cannot be posted — every doubt is attached to a note. Once faculty upload notes for your branch and
+        semester, they will appear here and you can ask about them.</div>
+    {% else %}
     <form method="POST" id="askForm" action="#" onsubmit="this.action='/notes/'+this.note.value+'/doubts'">
         <input type="hidden" name="next" value="{{ url_for('prep.doubts') }}">
         <div class="mb-3"><label class="form-label">Which note is it about?</label><select name="note" class="form-select" required>{% for n in notes %}<option value="{{ n.id }}" {{ 'selected' if n.id == preselect }}>{{ n.title }}</option>{% endfor %}</select></div>
         <div class="mb-3"><label class="form-label">Your doubt</label><textarea name="body" class="form-control" rows="3" minlength="8" maxlength="2000" required placeholder="Explain what you don't understand…"></textarea></div>
         <button class="btn btn-primary">Post doubt</button>
-    </form></div></div></div>
+    </form>
+    {% endif %}</div></div></div>
 <ul class="nav nav-pills ai-tabs mb-3">{% for k, l in [('open','Open'),('resolved','Resolved'),('mine','My doubts'),('all','All')] %}<li class="nav-item"><a class="nav-link {{ 'active' if status == k }}" href="{{ url_for('prep.doubts', status=k) }}">{{ l }}</a></li>{% endfor %}</ul>
 {% for d in doubts %}<div class="card mb-3"><div class="card-body">{% set next_url = url_for('prep.doubts', status=status) %}{% set show_note = true %}{% include '_doubt.html' %}</div></div>
 {% else %}<div class="card p-4 text-center text-muted"><div class="es-ico mx-auto mb-2"><i class="bi bi-chat-left-dots"></i></div>No doubts here. {% if status == 'open' %}Everything is answered!{% endif %}</div>{% endfor %}
