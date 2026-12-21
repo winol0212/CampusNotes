@@ -155,7 +155,7 @@
                 <p class="text-muted mb-1">Time used: ${fmt(used)} of ${fmt(total)} · <strong>+${score * 10} XP</strong></p>
                 <p class="small text-muted" id="mockSaved">Saving your result…</p>
                 <div class="d-flex gap-2 justify-content-center flex-wrap"><button class="btn btn-primary" onclick="location.reload()"><i class="bi bi-arrow-repeat"></i> New test</button>
-                <a class="btn btn-outline-danger" href="/weak-topics"><i class="bi bi-bullseye"></i> See weak topics</a></div>
+                <a class="btn btn-outline-danger" href="/weak-topics"><i class="bi bi-bullseye"></i> See focus areas</a></div>
               </div></div>
               ${weak.length ? `<div class="card mb-4"><div class="card-header"><i class="bi bi-exclamation-octagon text-danger"></i> Revise these</div><div class="card-body">${weak.map(([t, v]) => `<span class="topic-badge">${esc(t)} <small>(${v.c}/${v.n})</small></span>`).join('')}</div></div>` : ''}
               <h5 class="fw-bold mb-3">Review</h5>

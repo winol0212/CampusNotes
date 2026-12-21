@@ -280,7 +280,7 @@ class FlashcardReview(db.Model):
 
 
 class QuizAnswer(db.Model):
-    """Per-question result, used to find weak topics."""
+    """Per-question result, used to find focus areas."""
     __tablename__ = 'quiz_answers'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)

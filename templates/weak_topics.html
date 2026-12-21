@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Weak topics{% endblock %}
+{% block title %}Focus Areas{% endblock %}
 {% block content %}
 {% set prep_active = 'weak' %}{% include '_prep_nav.html' %}
-<div class="mb-4"><h1 class="h3 mb-1"><i class="bi bi-bullseye me-1" style="color:var(--accent)"></i> Weak-topic finder</h1>
-    <p class="text-muted mb-0">Built from every quiz and mock test you've taken ({{ quizzes }} so far). Fix the red ones first.</p></div>
+<div class="mb-4"><h1 class="h3 mb-1"><i class="bi bi-bullseye me-1" style="color:var(--accent)"></i> Focus Areas</h1>
+    <p class="text-muted mb-0">Built from every quiz and mock test you've taken ({{ quizzes }} so far). Start with the red ones first.</p></div>
 {% if not weak and not strong %}
 <div class="card p-4 text-center"><div class="es-ico mx-auto mb-2"><i class="bi bi-bullseye"></i></div><h5 class="fw-bold mt-2">Nothing to analyse yet</h5>
     <p class="text-muted">Take a quiz on any note or a mock test. After a few answers, we'll show which topics need work.</p>
@@ -23,7 +23,7 @@
                     <a class="btn btn-sm btn-outline-primary" href="{{ url_for('note_detail', note_id=w.note_id) }}#chat"><i class="bi bi-chat-dots"></i> Ask AI</a>
                     <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('note_detail', note_id=w.note_id) }}#quiz"><i class="bi bi-patch-question"></i> Re-quiz</a></div>{% endif %}
             </div>
-            {% else %}<p class="text-success mb-0"><i class="bi bi-check-circle-fill"></i> No weak topics. Great job!</p>{% endfor %}
+            {% else %}<p class="text-success mb-0"><i class="bi bi-check-circle-fill"></i> No focus areas. Great job!</p>{% endfor %}
         </div></div>
     </div>
     <div class="col-lg-4">

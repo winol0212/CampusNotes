@@ -40,7 +40,7 @@
             <div class="list-group list-group-flush">{% for n in notes %}<a href="{{ url_for('note_detail', note_id=n.id) }}" class="list-group-item list-group-item-action small">{{ n.title }}</a>{% endfor %}</div></div>
         {% endif %}
         {% if weak %}
-        <div class="card mb-3"><div class="card-header"><i class="bi bi-bullseye text-danger"></i> Weak topics here</div>
+        <div class="card mb-3"><div class="card-header"><i class="bi bi-bullseye text-danger"></i> Focus areas here</div>
             <div class="list-group list-group-flush">{% for w in weak %}<a href="{{ url_for('note_detail', note_id=w.note_id) }}#quiz" class="list-group-item list-group-item-action small d-flex justify-content-between">{{ w.topic }} <span class="text-danger">{{ w.accuracy }}%</span></a>{% endfor %}</div></div>
         {% endif %}
         <div class="card"><div class="card-body small text-muted"><i class="bi bi-lightbulb text-warning"></i> Tick a topic once you've finished it. Your timetable rebuilds itself and moves the time to topics you haven't covered.</div></div>

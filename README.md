@@ -83,7 +83,7 @@ A new **Exam Prep** menu (students) with everything needed to plan and revise:
 | **Exam countdown** | Dashboard + Planner | "12 days left" cards that turn amber / red as the date nears. |
 | **Syllabus tracker** | Planner → Syllabus | Topic checklist per exam with progress. Import topics from the subject's notes. Ticking topics re-plans the timetable. |
 | **Revision reminders** | Exam Prep → Revise | Spaced repetition (Leitner boxes): add a note's flashcards to your schedule, review what's due, rate Again / Hard / Good / Easy. |
-| **Weak-topic finder** | Exam Prep → Weak topics | Built from your quiz and mock-test answers; links to the note's quiz or AI chat. |
+| **Focus Areas** | Exam Prep → Focus Areas | Built from your quiz and mock-test answers; links to the note's quiz or AI chat. |
 | **Mock tests** | Exam Prep → Mock test | Timed exam from your notes, question palette, flagging, auto-submit, full report. |
 | **Previous papers** | Exam Prep → Papers | Faculty upload papers per subject; students download. **Most repeated questions** and frequent topics are detected automatically. |
 | **Important topics** | Exam Prep → Important Topics | Faculty post "likely in exam" topics; students tick them as prepared. |

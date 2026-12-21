@@ -71,7 +71,7 @@
                 {{ sb(url_for('prep.planner_home'), 'bi-mortarboard', 'Exam Preparation', ep in ['prep.planner_home','prep.syllabus','prep.timetable']) }}
                 {{ sb(url_for('prep.revise'), 'bi-layers', 'Revise Flashcards', ep == 'prep.revise', due_cards or none) }}
                 {{ sb(url_for('prep.mock_test'), 'bi-stopwatch', 'Mock Tests', ep == 'prep.mock_test') }}
-                {{ sb(url_for('prep.weak_topics_page'), 'bi-bullseye', 'Weak Topics', ep == 'prep.weak_topics_page') }}
+                {{ sb(url_for('prep.weak_topics_page'), 'bi-bullseye', 'Focus Areas', ep == 'prep.weak_topics_page') }}
                 {{ sb(url_for('prep.stats'), 'bi-graph-up', 'Study Stats', ep == 'prep.stats') }}
                 {% endif %}
                 {{ sb(url_for('prep.papers'), 'bi-file-earmark-text', 'Previous Papers', ep == 'prep.papers') }}
@@ -184,7 +184,7 @@
         {% if role == 'student' %},{"title":"Exam planner","url":"{{ url_for('prep.planner_home') }}","icon":"bi-mortarboard","sub":"Timetable, countdown, syllabus"},
         {"title":"Revise flashcards","url":"{{ url_for('prep.revise') }}","icon":"bi-layers","sub":"Spaced repetition"},
         {"title":"Mock test","url":"{{ url_for('prep.mock_test') }}","icon":"bi-stopwatch","sub":"Timed practice exam"},
-        {"title":"Weak topics","url":"{{ url_for('prep.weak_topics_page') }}","icon":"bi-bullseye","sub":"What to revise next"},
+        {"title":"Focus Areas","url":"{{ url_for('prep.weak_topics_page') }}","icon":"bi-bullseye","sub":"What to revise next"},
         {"title":"Study stats","url":"{{ url_for('prep.stats') }}","icon":"bi-graph-up","sub":"Hours, streak, heat-map"}{% endif %}
         {% if role in ['faculty','admin'] %},{"title":"Upload a note","url":"{{ url_for('upload_note') }}","icon":"bi-cloud-arrow-up","sub":"Share material"},
         {"title":"Create assignment","url":"{{ url_for('create_assignment') }}","icon":"bi-plus-square","sub":"New task for students"},

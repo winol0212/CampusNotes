@@ -2,7 +2,7 @@
 Exam-preparation features (blueprint)
 =====================================
 Planner + timetable, syllabus tracker, spaced-repetition revision, mock tests,
-weak-topic finder, previous papers, important topics, study stats, doubt board.
+focus areas, previous papers, important topics, study stats, doubt board.
 """
 import os
 import re
@@ -114,7 +114,7 @@ def regenerate(user):
     return plan['summary']
 
 
-# ------------------------------------------------------- weak topics / stats
+# ------------------------------------------------------- focus areas / stats
 def weak_topics(user, limit=None):
     rows = QuizAnswer.query.filter_by(user_id=user.id).order_by(QuizAnswer.created_at.desc()).limit(3000).all()
     agg = {}
@@ -491,7 +491,7 @@ def api_enroll(note_id):
 
 
 # ==========================================================================
-# 5. WEAK TOPICS
+# 5. FOCUS AREAS
 # ==========================================================================
 @bp.route('/weak-topics')
 @roles('student')

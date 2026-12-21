@@ -23,7 +23,7 @@ from datetime import timedelta
 BLOCK = 30                                   # minutes per block
 BLOCKS_BY_DIFFICULTY = {1: 2, 2: 3, 3: 4}    # default blocks for one topic
 GENERIC_TOPICS = ["Core concepts", "Important definitions & formulas",
-                  "Problem solving & practice", "Previous-year questions", "Weak areas"]
+                  "Problem solving & practice", "Previous-year questions", "Focus areas"]
 MAX_EXAMS_PER_DAY = 3
 BOX_DAYS = [0, 1, 3, 7, 14, 30, 60]         # spaced-repetition interval for each box
 
@@ -43,7 +43,7 @@ def _rev_label(days_before_exam):
     if days_before_exam == 1:
         return "Final quick revision: key points & flashcards, sleep early"
     if days_before_exam == 2:
-        return "Mock test + fix weak topics"
+        return "Mock test + revise focus areas"
     return "Revision: go through all units"
 
 
