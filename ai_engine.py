@@ -8,12 +8,16 @@ Two modes, chosen automatically:
 
   * Gemini mode   -> an admin saves a free Google Gemini API key on the
                      Admin -> AI Chatbot page (or set GEMINI_API_KEY). Every
-                     feature then uses Gemini.
+                     feature then uses Gemini. An optional BACKUP key
+                     (admin page, or GEMINI_API_KEY_BACKUP) is tried
+                     automatically if the primary key hits its quota/rate
+                     limit or is rejected.
   * Offline mode  -> no key needed. A built-in retrieval / extractive engine
                      keeps every feature working (lower quality, zero cost).
 
 If a Gemini call ever fails (network, quota, bad JSON) the engine silently falls
-back to offline mode so the UI never breaks.
+back to offline mode so the UI never breaks. Key values are never logged or
+returned; only the labels "Primary"/"Backup" and masked forms are shown.
 """
 
 import os
@@ -47,9 +51,10 @@ under after before between during while very just only same both few many much p
 
 
 class AIError(Exception):
-    def __init__(self, message, status=None):
+    def __init__(self, message, status=None, raw=""):
         super().__init__(message)
         self.status = status
+        self.raw = raw or ""      # Google's own wording (never contains the key)
 
 
 _cache = {}
@@ -66,7 +71,7 @@ def cached(key, builder):
 
 # ------------------------------------------------------------ settings
 _S = {"t": 0.0, "cfg": None}
-_last = {"ok": None, "msg": "", "at": None, "model": ""}
+_last = {"ok": None, "msg": "", "at": None, "model": "", "key_role": ""}
 
 
 def clean_model(name):
@@ -95,11 +100,21 @@ def get_config():
             return _S["cfg"]          # DB hiccup: keep using the last known settings
     env_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
     db_key = (rows.get("ai_api_key") or "").strip()
+    env_backup = os.environ.get("GEMINI_API_KEY_BACKUP") or ""
+    db_backup = (rows.get("ai_api_key_backup") or "").strip()
+    try:
+        failover_at = float(rows.get("ai_last_failover_at") or 0) or None
+    except (TypeError, ValueError):
+        failover_at = None
     cfg = {
         "key": db_key or env_key,
         "source": "database" if db_key else ("environment" if env_key else "none"),
+        "backup_key": db_backup or env_backup,
+        "backup_source": "database" if db_backup else ("environment" if env_backup else "none"),
         "model": clean_model(rows.get("ai_model")) or clean_model(os.environ.get("GEMINI_MODEL")) or DEFAULT_MODEL,
         "enabled": rows.get("ai_enabled", "1") != "0",
+        "last_failover_at": failover_at,
+        "last_failover_reason": (rows.get("ai_last_failover_reason") or "").strip(),
     }
     _S["cfg"], _S["t"] = cfg, time.time()
     return cfg
@@ -107,6 +122,37 @@ def get_config():
 
 def last_status():
     return dict(_last)
+
+
+def active_key_label(cfg=None):
+    """Which key is serving AI right now: 'Primary', 'Backup' or 'Offline'."""
+    cfg = cfg or get_config()
+    if not cfg["enabled"] or not (cfg["key"] or cfg.get("backup_key")):
+        return "Offline"
+    if not cfg["key"]:
+        return "Backup"
+    if _last.get("ok") and _last.get("key_role") == "backup":
+        return "Backup"
+    return "Primary"
+
+
+def _record_failover(reason):
+    """Remember (in memory + app_settings) that the backup key took over.
+    Best-effort: never let bookkeeping break the AI answer. No key values stored."""
+    at = time.time()
+    _S["t"] = 0.0                       # re-read settings so Status shows it
+    try:
+        from sqlalchemy import text
+        from models import db
+        with db.engine.begin() as conn:
+            for k, v in (("ai_last_failover_at", repr(at)),
+                         ("ai_last_failover_reason", reason[:200])):
+                conn.execute(text(
+                    "INSERT INTO app_settings (key, value) VALUES (:k, :v) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value"),
+                    {"k": k, "v": v})
+    except Exception:
+        pass
 
 
 def mask_key(key):
@@ -117,7 +163,7 @@ def mask_key(key):
 # ---------------------------------------------------------------- LLM layer
 def llm_available():
     cfg = get_config()
-    return bool(cfg["key"]) and cfg["enabled"]
+    return bool(cfg["key"] or cfg.get("backup_key")) and cfg["enabled"]
 
 
 def mode_label():
@@ -148,10 +194,12 @@ def _gemini_request(url, key, payload, timeout):
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         try:
-            msg = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
+            err = json.loads(e.read().decode("utf-8")).get("error", {})
+            msg = err.get("message", "")
+            raw = (str(err.get("status", "")) + " " + msg).strip()
         except Exception:
-            msg = ""
-        raise AIError(_friendly_error(e.code, msg), e.code)
+            msg, raw = "", ""
+        raise AIError(_friendly_error(e.code, msg), e.code, raw)
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
         raise AIError("Could not reach Google (check the internet connection): " + str(getattr(e, "reason", e)))
 
@@ -197,28 +245,88 @@ def _generate(model, key, system, user, max_tokens, history, timeout):
     return text
 
 
+def _is_quota_error(e):
+    blob = (str(e) + " " + getattr(e, "raw", "")).lower()
+    return e.status == 429 or "resource_exhausted" in blob or "quota" in blob
+
+
+def _is_key_error(e):
+    """Primary key invalid/rejected: a backup key may still work, so fail over."""
+    blob = (str(e) + " " + getattr(e, "raw", "")).lower()
+    if e.status in (401, 403):
+        return True
+    return e.status == 400 and ("api key" in blob or "api_key" in blob)
+
+
 def call_llm(system, user, max_tokens=1200, history=None, timeout=45, key=None, model=None, fallback=True):
-    """One chat completion with Gemini (REST, stdlib only). Tries the fallback model if the chosen
-    one is rate-limited or missing. Raises AIError on failure."""
+    """One chat completion with Gemini (REST, stdlib only).
+
+    Normal calls try, in order (max 3 attempts):
+      1. Primary key + chosen model
+      2. if quota/rate-limit or the primary key is rejected:
+         Backup key + chosen model, then Backup key + flash-lite
+         (if the model itself was missing/unavailable, flash-lite on the
+         primary key is tried first, as before, then the backup key)
+    An explicitly passed `key` (Test connection) is used alone, with no
+    failover, so each key can be tested separately. Raises AIError when
+    every attempt fails; callers then use the offline engine."""
     cfg = get_config()
-    key = key or cfg["key"]
-    if not key:
-        raise AIError("No API key configured")
     model = clean_model(model) or cfg["model"]
-    tries = [model] + ([m for m in FALLBACK_MODELS if m != model] if fallback else [])
+    lite = [m for m in FALLBACK_MODELS if m != model] if fallback else []
+    if key:                                    # explicit key: test exactly this one
+        attempts = [("primary", key, model)] + [("primary", key, m) for m in lite]
+        backup = ""
+    else:
+        primary, backup = cfg["key"], cfg.get("backup_key") or ""
+        if backup == primary:
+            backup = ""                        # same key twice gains nothing
+        first = ("primary", primary, model) if primary else ("backup", backup, model)
+        if not first[1]:
+            raise AIError("No API key configured")
+        attempts = [first]
     err = None
-    for m in tries:
+    failover_reason = ""
+    i = 0
+    while i < len(attempts):
+        role, k, m = attempts[i]
+        i += 1
         try:
-            text = _generate(m, key, system, user, max_tokens, history, timeout)
-            _last.update(ok=True, msg="OK", at=time.time(), model=m)
+            text = _generate(m, k, system, user, max_tokens, history, timeout)
+            _last.update(ok=True, msg="OK", at=time.time(), model=m, key_role=role)
+            if role == "backup" and failover_reason:
+                _record_failover(failover_reason)
             return text
         except AIError as e:
             err = e
-            if e.status not in (404, 429, 500, 503):   # key problems etc. - another model won't help
-                break
-    _last.update(ok=False, msg=str(err), at=time.time(), model=model)
+            if key:
+                if e.status not in (404, 429, 500, 503):
+                    break
+                continue
+            quota, key_bad = _is_quota_error(e), _is_key_error(e)
+            queued = {(r, mm) for r, _, mm in attempts}
+            def queue(r, kk, mm):
+                if (r, mm) not in queued and len(attempts) < 3:
+                    attempts.append((r, kk, mm)); queued.add((r, mm))
+            if role == "primary" and (quota or key_bad) and backup:
+                failover_reason = ("Primary key quota/rate limit reached"
+                                   if quota else "Primary key was rejected")
+                queue("backup", backup, model)
+                for lm in lite:
+                    queue("backup", backup, lm)
+            elif role == "primary" and e.status in (404, 500, 503) and lite:
+                queue("primary", k, lite[0])
+                if backup:
+                    failover_reason = failover_reason or "Primary key/model unavailable"
+                    queue("backup", backup, lite[0])
+            elif role == "primary" and (quota or key_bad) and lite and not backup:
+                queue("primary", k, lite[0])   # old behaviour, no backup saved
+            elif role == "backup" and lite and (quota or e.status in (404, 500, 503)):
+                for lm in lite:
+                    queue("backup", k, lm)     # backup-only setup: still try flash-lite
+            # other failures / network errors: no further attempts
+    _last.update(ok=False, msg=str(err), at=time.time(), model=model,
+                 key_role=attempts[-1][0] if attempts else "")
     raise err
-
 
 def list_models(key, timeout=20):
     """Model ids this key can use for chat (generateContent)."""

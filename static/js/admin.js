@@ -118,23 +118,28 @@
 (function () {
     'use strict';
     const $ = s => document.querySelector(s);
-    const key = $('#apiKey'), testBtn = $('#testBtn');
+    const key = $('#apiKey'), backupKey = $('#apiKeyBackup'), testBtn = $('#testBtn');
     if (!key || !testBtn) return;
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const alertBox = (ok, html) => `<div class="alert alert-${ok ? 'success' : 'danger'} mb-0 d-flex gap-2"><i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-x-circle-fill'}"></i><div>${html}</div></div>`;
 
-    $('#toggleKey').addEventListener('click', () => {
-        const show = key.type === 'password';
-        key.type = show ? 'text' : 'password';
-        $('#toggleKey').innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}"></i>`;
-    });
+    const wireToggle = (btn, input) => {
+        if (!btn || !input) return;
+        btn.addEventListener('click', () => {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}"></i>`;
+        });
+    };
+    wireToggle($('#toggleKey'), key);
+    wireToggle($('#toggleBackupKey'), backupKey);
 
     async function post(url, body) {
         const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error('Server error ' + r.status);
         return r.json();
     }
-    const payload = () => ({ api_key: key.value.trim(), model: $('#modelInput').value.trim() });
+    const payload = () => ({ api_key: key.value.trim(), api_key_backup: backupKey ? backupKey.value.trim() : '', model: $('#modelInput').value.trim() });
 
     testBtn.addEventListener('click', async () => {
         const out = $('#testResult');
@@ -142,8 +147,12 @@
         out.innerHTML = '<div class="text-muted"><span class="spinner-border spinner-border-sm"></span> Contacting Gemini…</div>';
         try {
             const r = await post(testBtn.dataset.url || '/admin/ai/test', payload());
-            out.innerHTML = alertBox(r.ok, `<strong>${esc(r.title)}.</strong> ${esc(r.detail)}` +
-                (r.ok && !key.value.trim() ? '' : (r.ok ? '<div class="small mt-1">Not saved yet &mdash; press <em>Save settings</em> to keep this key.</div>' : '')));
+            const lines = (r.results && r.results.length)
+                ? r.results.map(x => `<div class="small mt-1"><strong>${esc(x.label)} key</strong>${x.masked ? ' <code>' + esc(x.masked) + '</code>' : ''}: ${x.ok ? 'working' : 'not working'} &mdash; ${esc(x.detail)}</div>`).join('')
+                : '';
+            const unsaved = (key.value.trim() || (backupKey && backupKey.value.trim()))
+                ? '<div class="small mt-1">Typed keys are not saved yet &mdash; press <em>Save settings</em> to keep them.</div>' : '';
+            out.innerHTML = alertBox(r.ok, `<strong>${esc(r.title)}.</strong> ${esc(r.detail)}${lines}${unsaved}`);
         } catch (e) { out.innerHTML = alertBox(false, esc(e.message)); }
         testBtn.disabled = false;
     });

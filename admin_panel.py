@@ -545,21 +545,33 @@ def ai_settings():
     ai_engine.refresh_settings()
     cfg = ai_engine.get_config()
     last = ai_engine.last_status()
+    fmt = lambda ts: datetime.fromtimestamp(ts, tzutil.APP_TZ).strftime('%d %b %Y, %I:%M %p') if ts else None
     return render_template('admin_ai.html', cfg=cfg, masked=ai_engine.mask_key(cfg['key']),
+                           masked_backup=ai_engine.mask_key(cfg.get('backup_key') or ''),
+                           active_key=ai_engine.active_key_label(cfg),
                            suggestions=MODEL_SUGGESTIONS, last=last,
-                           last_time=datetime.fromtimestamp(last['at'], tzutil.APP_TZ).strftime('%d %b %Y, %I:%M %p') if last['at'] else None)
+                           last_time=fmt(last['at']),
+                           failover_time=fmt(cfg.get('last_failover_at')))
 
 
-def _save_ai(key, model, enabled):
-    """Store the settings. Returns (ok, message)."""
-    key = (key or '').strip().strip('\'"')
+def _clean_key(key):
+    return (key or '').strip().strip('\'"')
+
+
+def _save_ai(key, model, enabled, backup_key=None):
+    """Store the settings. Empty key boxes keep the saved keys. Returns (ok, message)."""
+    key, backup_key = _clean_key(key), _clean_key(backup_key)
     model = ai_engine.clean_model(model) or ai_engine.DEFAULT_MODEL
-    if key and not KEY_RE.match(key):
-        return False, 'That does not look like a Gemini API key (no spaces or quotes; copy it again from Google AI Studio).'
+    for label, k in (('primary', key), ('backup', backup_key)):
+        if k and not KEY_RE.match(k):
+            return False, (f'That does not look like a Gemini API key ({label} key: no spaces or '
+                           'quotes; copy it again from Google AI Studio). Nothing was saved.')
     try:
         AppSetting.__table__.create(db.engine, checkfirst=True)   # table is missing on some older databases
         if key:
             _setting('ai_api_key', key)
+        if backup_key:
+            _setting('ai_api_key_backup', backup_key)
         _setting('ai_model', model)
         _setting('ai_enabled', '1' if enabled else '0')
         db.session.commit()
@@ -567,17 +579,22 @@ def _save_ai(key, model, enabled):
         db.session.rollback()
         return False, f'Could not save the settings: {e}'
     ai_engine.refresh_settings()
-    if not ai_engine.get_config()['key']:
+    cfg = ai_engine.get_config()
+    if not cfg['key'] and not cfg.get('backup_key'):
         return False, 'Settings saved, but no API key is stored yet. Paste your key and press Save again.'
     if not ai_engine.llm_available():
         return True, 'Saved. Gemini is switched off, so the offline engine is used.'
-    return True, 'Saved. The chatbot now uses Gemini (' + ai_engine.get_config()['model'] + ').'
+    msg = 'Saved. The chatbot now uses Gemini (' + cfg['model'] + ').'
+    if cfg.get('backup_key'):
+        msg += ' Backup key is set: it activates automatically if the primary key runs out of quota.'
+    return True, msg
 
 
 @bp.route('/admin/ai/save', methods=['POST'])
 @admin_only
 def ai_save():
-    ok, msg = _save_ai(request.form.get('api_key'), request.form.get('model'), request.form.get('enabled'))
+    ok, msg = _save_ai(request.form.get('api_key'), request.form.get('model'),
+                       request.form.get('enabled'), request.form.get('api_key_backup'))
     flash(msg, 'success' if ok else 'danger')
     return redirect(url_for('admin.ai_settings'))
 
@@ -586,7 +603,7 @@ def ai_save():
 @admin_only
 def ai_save_json():
     d = request.get_json(silent=True) or {}
-    ok, msg = _save_ai(d.get('api_key'), d.get('model'), d.get('enabled'))
+    ok, msg = _save_ai(d.get('api_key'), d.get('model'), d.get('enabled'), d.get('api_key_backup'))
     return jsonify(ok=ok, detail=msg)
 
 
@@ -598,35 +615,87 @@ def ai_remove_key():
         db.session.delete(row)
         db.session.commit()
     ai_engine.refresh_settings()
-    flash('API key removed. The chatbot now uses the built-in offline engine.', 'info')
+    if ai_engine.get_config().get('backup_key'):
+        flash('Primary API key removed. The backup key will be used for Gemini.', 'info')
+    else:
+        flash('Primary API key removed. The chatbot now uses the built-in offline engine.', 'info')
     return redirect(url_for('admin.ai_settings'))
 
 
-def _key_from_request():
-    """Key typed in the form (not yet saved) wins, otherwise the saved key."""
+@bp.route('/admin/ai/remove-backup-key', methods=['POST'])
+@admin_only
+def ai_remove_backup_key():
+    row = db.session.get(AppSetting, 'ai_api_key_backup')
+    if row:
+        db.session.delete(row)
+        db.session.commit()
+    ai_engine.refresh_settings()
+    flash('Backup API key removed. Only the primary key will be used.', 'info')
+    return redirect(url_for('admin.ai_settings'))
+
+
+def _keys_from_request():
+    """Keys typed in the form (not yet saved) win, otherwise the saved keys.
+    Returns (primary, backup, data). Values are never returned to the browser."""
     data = request.get_json(silent=True) or {}
-    typed = (data.get('api_key') or '').strip().strip('\'"')
-    return typed or ai_engine.get_config()['key'], data
+    cfg = ai_engine.get_config()
+    primary = _clean_key(data.get('api_key')) or cfg['key']
+    backup = _clean_key(data.get('api_key_backup')) or (cfg.get('backup_key') or '')
+    return primary, backup, data
+
+
+def _key_from_request():
+    primary, _backup, data = _keys_from_request()
+    return primary, data
 
 
 @bp.route('/admin/ai/test', methods=['POST'])
 @admin_only
 def ai_test():
-    key, data = _key_from_request()
-    if not key:
-        return jsonify(ok=False, title='No API key', detail='Paste a Gemini API key first.')
-    if not KEY_RE.match(key):
-        return jsonify(ok=False, title='Invalid key format', detail='A key has no spaces or quotes. Copy it again from Google AI Studio (use the copy button).')
+    """Test primary and backup keys separately (no failover during the test)."""
+    primary, backup, data = _keys_from_request()
     model = ai_engine.clean_model(data.get('model')) or ai_engine.get_config()['model']
-    t0 = tzutil.utc_now()
-    try:
-        reply = ai_engine.call_llm('You are a connection tester. Reply with exactly: OK',
-                                   'Say OK.', 20, key=key, model=model, fallback=False, timeout=25)
-    except ai_engine.AIError as e:
-        return jsonify(ok=False, title='Not working', detail=str(e), model=model, status=e.status)
-    ms = int((tzutil.utc_now() - t0).total_seconds() * 1000)
-    return jsonify(ok=True, title='Working', model=model, ms=ms,
-                   detail=f'Gemini answered in {ms} ms using {model}.', reply=reply[:80])
+    candidates = [('Primary', primary), ('Backup', backup)]
+    if not primary and not backup:
+        return jsonify(ok=False, title='No API key', detail='Paste a Gemini API key first.',
+                       results=[])
+    results = []
+    for label, key in candidates:
+        if not key:
+            results.append({'label': label, 'ok': False, 'configured': False,
+                            'detail': 'Not set.'})
+            continue
+        if not KEY_RE.match(key):
+            results.append({'label': label, 'ok': False, 'configured': True,
+                            'masked': ai_engine.mask_key(key),
+                            'detail': 'Invalid key format (no spaces or quotes). Copy it again '
+                                      'from Google AI Studio using the copy button.'})
+            continue
+        if label == 'Backup' and backup == primary:
+            results.append({'label': label, 'ok': False, 'configured': True,
+                            'masked': ai_engine.mask_key(key),
+                            'detail': 'Same as the primary key, so it gives no extra quota. '
+                                      'Use a key from a different Google account/project.'})
+            continue
+        t0 = tzutil.utc_now()
+        try:
+            ai_engine.call_llm('You are a connection tester. Reply with exactly: OK',
+                               'Say OK.', 20, key=key, model=model, fallback=False, timeout=25)
+        except ai_engine.AIError as e:
+            results.append({'label': label, 'ok': False, 'configured': True,
+                            'masked': ai_engine.mask_key(key), 'model': model,
+                            'status': e.status, 'detail': str(e)})
+            continue
+        ms = int((tzutil.utc_now() - t0).total_seconds() * 1000)
+        results.append({'label': label, 'ok': True, 'configured': True,
+                        'masked': ai_engine.mask_key(key), 'model': model, 'ms': ms,
+                        'detail': f'Gemini answered in {ms} ms using {model}.'})
+    tested = [r for r in results if r['configured']]
+    ok = bool(tested) and all(r['ok'] for r in tested)
+    summary = '; '.join(f"{r['label']}: {'working' if r['ok'] else 'not working'}"
+                        for r in tested)
+    return jsonify(ok=ok, title='Working' if ok else 'Check the keys', model=model,
+                   detail=summary + '.', results=results)
 
 
 @bp.route('/admin/ai/models', methods=['POST'])
