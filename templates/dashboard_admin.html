@@ -47,7 +47,7 @@
         <div class="bc-title"><span class="t"><i class="bi bi-activity t-ico"></i> System activity</span></div>
         {% for a in activity %}
         <a class="activity text-decoration-none text-body" href="{{ a.url }}"><span class="a-ico"><i class="bi {{ a.icon }}"></i></span>
-            <span class="min-w-0"><span class="d-block small">{{ a.text }}</span><span class="small text-muted">{{ a.when.strftime('%d %b, %I:%M %p') if a.when }}</span></span></a>
+            <span class="min-w-0"><span class="d-block small">{{ a.text }}</span><span class="small text-muted">{{ a.when|localdt('%d %b, %I:%M %p') if a.when }}</span></span></a>
         {% else %}<p class="small text-muted mb-0">No activity yet.</p>{% endfor %}
     </section>
 
@@ -56,7 +56,7 @@
         {% for u in recent_faculty %}
         <div class="row-item"><span class="avatar-circle sm">{{ u.full_name[0] }}</span>
             <span class="ri-main"><span class="ri-title d-block">{{ u.full_name }}</span><span class="ri-sub">@{{ u.username }} · {{ u.branch or 'No branch' }}</span></span>
-            <span class="small text-muted">{{ u.created_at.strftime('%d %b') }}</span></div>
+            <span class="small text-muted">{{ u.created_at|localdt('%d %b') }}</span></div>
         {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-person-plus"></i></div><h5>No faculty yet</h5><p><a href="{{ url_for('admin.faculty', add=1) }}">Add the first one</a>.</p></div>{% endfor %}
     </section>
 

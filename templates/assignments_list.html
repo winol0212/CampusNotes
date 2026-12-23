@@ -28,7 +28,7 @@
                 <p class="nc-desc mt-1">{{ (a.description or 'No description.')[:120] }}</p>
             </div>
             <div class="nc-meta flex-column gap-1">
-                <span><i class="bi bi-calendar-event"></i> Due <span class="{{ 'deadline-soon' if a.is_past_deadline else 'deadline-ok' }}">{{ a.deadline.strftime('%d %b %Y, %H:%M') }}</span></span>
+                <span><i class="bi bi-calendar-event"></i> Due <span class="{{ 'deadline-soon' if a.is_past_deadline else 'deadline-ok' }}">{{ a.deadline|walldt('%d %b %Y, %I:%M %p') }}</span></span>
                 <span><i class="bi bi-award"></i> {{ a.max_marks }} marks{% if a.subject %} · <i class="bi bi-book"></i> {{ a.subject.name }}{% endif %}</span>
             </div>
             <div class="nc-actions">

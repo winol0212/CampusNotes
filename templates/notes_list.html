@@ -50,7 +50,7 @@
     {% for note in notes %}
     {% set ex = expiry_info(note) %}
     {% set bm = note.id in bookmarked_ids %}
-    <div data-note-col data-date="{{ note.created_at.strftime('%Y%m%d%H%M%S') }}" data-views="{{ note.views or 0 }}" data-rating="{{ note.avg_rating or 0 }}" data-title="{{ note.title|lower }}" data-bm="{{ 1 if bm else 0 }}">
+    <div data-note-col data-date="{{ note.created_at|localdt('%Y%m%d%H%M%S') }}" data-views="{{ note.views or 0 }}" data-rating="{{ note.avg_rating or 0 }}" data-title="{{ note.title|lower }}" data-bm="{{ 1 if bm else 0 }}">
         <div class="card card-hover nc note-card {{ 'is-expired' if ex.state == 'expired' }}">
             <div class="nc-top">
                 {{ file_icon(note.file_type) }}
@@ -67,11 +67,11 @@
                 <span class="badge file-badge bg-secondary">{{ note.file_type|upper }}</span>
                 {% if note.semester %}<span class="badge bg-light">Sem {{ note.semester }}</span>{% endif %}
                 {% if note.branch %}<span class="badge bg-light">{{ note.branch }}</span>{% endif %}
-                {% if ex.state != 'none' %}<span class="badge exp-badge state-{{ ex.state }}" {% if ex.ms %}data-expires-ms="{{ ex.ms }}" data-hide-on-expiry="{{ 0 if current_user.role in ['faculty','admin'] else 1 }}"{% endif %} title="Students can see this note only until {{ note.expires_at.strftime('%d %b %Y, %I:%M %p') }}"><i class="bi bi-hourglass-split"></i> <span class="expiry-text">{{ ex.text }}</span></span>{% endif %}
+                {% if ex.state != 'none' %}<span class="badge exp-badge state-{{ ex.state }}" {% if ex.ms %}data-expires-ms="{{ ex.ms }}" data-hide-on-expiry="{{ 0 if current_user.role in ['faculty','admin'] else 1 }}"{% endif %} title="Students can see this note only until {{ note.expires_at|walldt('%d %b %Y, %I:%M %p') }}"><i class="bi bi-hourglass-split"></i> <span class="expiry-text">{{ ex.text }}</span></span>{% endif %}
             </div>
             <div class="nc-meta">
                 <span><i class="bi bi-person"></i> {{ note.uploader.full_name if note.uploader else 'Unknown' }}</span>
-                <span><i class="bi bi-calendar3"></i> {{ note.created_at.strftime('%d %b %Y') }}</span>
+                <span><i class="bi bi-calendar3"></i> {{ note.created_at|localdt('%d %b %Y') }}</span>
                 <span><i class="bi bi-file-earmark"></i> {{ ('%.1f MB'|format(note.file_size / 1048576)) if (note.file_size or 0) >= 1048576 else ('%d KB'|format((note.file_size or 0) / 1024)) }}</span>
                 <span class="rating-stars"><i class="bi bi-star-fill"></i> {{ note.avg_rating }} <span class="text-muted">({{ note.rating_count }})</span></span>
                 <span><i class="bi bi-eye"></i> {{ note.views }}</span>

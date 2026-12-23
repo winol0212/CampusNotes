@@ -23,7 +23,7 @@
                 {% if submission %}
                 <div class="alert alert-info mb-3">
                     <i class="bi bi-check-circle mt-1"></i>
-                    <div>Submitted on {{ submission.submitted_at.strftime('%d %b %Y %H:%M') }}
+                    <div>Submitted on {{ submission.submitted_at|localdt('%d %b %Y %I:%M %p') }}
                     {% if submission.is_late %}<span class="badge bg-warning ms-2">Late</span>{% endif %}
                     {% if submission.status == 'graded' %}
                     <div class="mt-2"><strong>Marks:</strong> {{ submission.marks }} / {{ assignment.max_marks }}</div>
@@ -60,7 +60,7 @@
                         {% for s in submissions %}
                         <tr>
                             <td><div class="d-flex align-items-center gap-2"><span class="avatar-circle sm">{{ s.student.full_name[0] }}</span>{{ s.student.full_name }}</div></td>
-                            <td>{{ s.submitted_at.strftime('%d %b %H:%M') }}{% if s.is_late %} <span class="badge bg-warning">Late</span>{% endif %}</td>
+                            <td>{{ s.submitted_at|localdt('%d %b %I:%M %p') }}{% if s.is_late %} <span class="badge bg-warning">Late</span>{% endif %}</td>
                             <td><span class="status-dot {{ 'ok' if s.status=='graded' else 'warn' }}">{{ s.status }}</span></td>
                             <td>{{ s.marks if s.marks is not none else '—' }}</td>
                             <td class="row-actions">
@@ -108,7 +108,7 @@
         <div class="card">
             <div class="card-header">Details</div>
             <div class="card-body py-2">
-                <div class="kv"><span>Deadline</span><b class="{{ 'text-danger' if assignment.is_past_deadline }}">{{ assignment.deadline.strftime('%d %b %Y, %H:%M') }}</b></div>
+                <div class="kv"><span>Deadline</span><b class="{{ 'text-danger' if assignment.is_past_deadline }}">{{ assignment.deadline|walldt('%d %b %Y, %I:%M %p') }}</b></div>
                 <div class="kv"><span>Max marks</span><b>{{ assignment.max_marks }}</b></div>
                 {% if assignment.subject %}<div class="kv"><span>Subject</span><b>{{ assignment.subject.name }}</b></div>{% endif %}
                 <div class="kv"><span>Posted by</span><b>{{ assignment.creator.full_name if assignment.creator else '—' }}</b></div>

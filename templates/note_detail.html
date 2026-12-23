@@ -10,7 +10,7 @@
     <i class="bi bi-hourglass-split"></i>
     {% if ex.state == 'expired' %}<strong>Expired.</strong> Students can no longer see this note ({{ ex.text }}). Set a new time on the right to bring it back.
     {% elif current_user.role == 'student' %}<strong>This note will disappear</strong> from your notes in <strong class="expiry-text">{{ ex.text }}</strong>. Read or download what you need before then.
-    {% else %}<strong>Timed note.</strong> Students can see it until {{ note.expires_at.strftime('%d %b %Y, %I:%M %p') }} (<span class="expiry-text">{{ ex.text }}</span>).{% endif %}
+    {% else %}<strong>Timed note.</strong> Students can see it until {{ note.expires_at|walldt('%d %b %Y, %I:%M %p') }} (<span class="expiry-text">{{ ex.text }}</span>).{% endif %}
 </div>
 {% endif %}
 
@@ -34,7 +34,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
                     <span><i class="bi bi-person"></i> {{ note.uploader.full_name if note.uploader else '—' }}</span>
-                    <span><i class="bi bi-calendar3"></i> {{ note.created_at.strftime('%d %b %Y') }}</span>
+                    <span><i class="bi bi-calendar3"></i> {{ note.created_at|localdt('%d %b %Y') }}</span>
                     <span><i class="bi bi-eye"></i> {{ note.views }} views</span>
                     <span><i class="bi bi-download"></i> {{ note.downloads }} downloads</span>
                     <span class="rating-stars"><i class="bi bi-star-fill"></i> {{ note.avg_rating }} <span class="text-muted">({{ note.rating_count }})</span></span>
@@ -185,7 +185,7 @@
                     <span class="avatar-circle sm">{{ c.user.full_name[0] }}</span>
                     <div>
                         <strong>{{ c.user.full_name }}</strong>
-                        <small class="text-muted ms-2">{{ c.created_at.strftime('%d %b %Y %H:%M') }}</small>
+                        <small class="text-muted ms-2">{{ c.created_at|localdt('%d %b %Y %I:%M %p') }}</small>
                         <p class="mb-0 mt-1">{{ c.content }}</p>
                     </div>
                 </div>
@@ -219,7 +219,7 @@
         <div class="card mb-3">
             <div class="card-header"><i class="bi bi-hourglass-split"></i> Visibility timer</div>
             <div class="card-body">
-                <p class="small mb-3">{% if ex.state == 'none' %}<span class="badge bg-secondary">No expiry</span> Students can always see this note.{% elif ex.state == 'expired' %}<span class="badge bg-danger">Hidden</span> from students since {{ note.expires_at.strftime('%d %b, %I:%M %p') }}.{% else %}<span class="badge bg-warning text-dark">Visible</span> to students until {{ note.expires_at.strftime('%d %b, %I:%M %p') }}.{% endif %}</p>
+                <p class="small mb-3">{% if ex.state == 'none' %}<span class="badge bg-secondary">No expiry</span> Students can always see this note.{% elif ex.state == 'expired' %}<span class="badge bg-danger">Hidden</span> from students since {{ note.expires_at|walldt('%d %b, %I:%M %p') }}.{% else %}<span class="badge bg-warning text-dark">Visible</span> to students until {{ note.expires_at|walldt('%d %b, %I:%M %p') }}.{% endif %}</p>
                 <form method="POST" action="{{ url_for('set_note_expiry', note_id=note.id) }}">
                     <label class="form-label small">{{ 'Bring it back for' if ex.state == 'expired' else 'Change timer' }}</label>
                     <select name="expiry" class="form-select form-select-sm mb-2" required data-expiry-auto>
@@ -257,7 +257,7 @@
             <div class="card-body py-2">
                 <div class="kv"><span>Type</span><b>{{ note.file_type|upper }}</b></div>
                 <div class="kv"><span>Size</span><b>{{ ((note.file_size or 0) / 1024)|round(1) }} KB</b></div>
-                <div class="kv"><span>Uploaded</span><b>{{ note.created_at.strftime('%d %b %Y') }}</b></div>
+                <div class="kv"><span>Uploaded</span><b>{{ note.created_at|localdt('%d %b %Y') }}</b></div>
             </div>
         </div>
     </div>

@@ -32,6 +32,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
 import catalog
+import tzutil
 from models import db, User, Notification, TimetableEntry, TimetableFile, TimetableAlert, FacultySubject, Subject
 
 bp = Blueprint('sched', __name__)
@@ -114,7 +115,7 @@ def _can_change(obj):
 def notify_class(branch, semester, title, message):
     """Tell every student of the class the timetable changed (at most once per 10 minutes each).
     Returns how many students belong to that class, so faculty can see who was reached."""
-    since = datetime.utcnow() - timedelta(minutes=10)
+    since = tzutil.utc_naive_now() - timedelta(minutes=10)
     students = User.query.filter(User.role == 'student', branch_is(User.branch, branch), User.semester == semester).all()
     for st in students:
         recent = Notification.query.filter(Notification.user_id == st.id, Notification.title == title,
@@ -148,15 +149,10 @@ def entries_for_class(branch, semester):
         .order_by(TimetableEntry.day, TimetableEntry.start_time).all()
 
 
-def next_class_for(user):
-    """The period happening now or starting next for a student (looks up to 7 days ahead)."""
-    branch, sem = class_of(user)
-    if user.role != 'student' or not branch or not sem:
-        return None
-    now = datetime.now()
-    entries = entries_for_class(branch, sem)
-    if not entries:
-        return None
+def next_period(entries, now):
+    """Pure next-period logic. ``now`` is app-local wall time (tzutil), and
+    entry start/end times are local wall times, so an evening check in India
+    never treats a 1:15 PM period as starting in a few minutes."""
     for offset in range(0, 8):
         day = now.date() + timedelta(days=offset)
         for e in (x for x in entries if x.day == day.weekday()):
@@ -170,6 +166,17 @@ def next_class_for(user):
                 return {'entry': e, 'ongoing': False, 'minutes': mins, 'when': when,
                         'reminder': reminder_text(e)}
     return None
+
+
+def next_class_for(user):
+    """The period happening now or starting next for a student (looks up to 7 days ahead)."""
+    branch, sem = class_of(user)
+    if user.role != 'student' or not branch or not sem:
+        return None
+    entries = entries_for_class(branch, sem)
+    if not entries:
+        return None
+    return next_period(entries, tzutil.local_naive_now())
 
 
 def human_minutes(m):
@@ -213,7 +220,7 @@ def _resolve_class():
 def view():
     branch, sem, own_class = _resolve_class()
     entries = entries_for_class(branch, sem) if branch and sem else []
-    now = datetime.now()
+    now = tzutil.local_naive_now()  # timetable times are local wall times
     today = now.weekday()
     by_day = {i: [] for i in range(7)}
     for e in entries:
@@ -402,7 +409,7 @@ def upload_file():
     if not branch or sem not in SEMESTERS or ext not in FILE_TYPES:
         flash('Choose the class and a PDF or image file (PDF, PNG, JPG, WEBP).', 'danger')
     else:
-        name = f"{datetime.now():%Y%m%d%H%M%S}_{secure_filename(f.filename)}"
+        name = f"{tzutil.timestamp_name()}_{secure_filename(f.filename)}"
         f.save(os.path.join(_folder(), name))
         db.session.add(TimetableFile(branch=branch, semester=sem, filename=name, file_type=ext, created_by=current_user.id,
                                      title=(request.form.get('title') or '').strip()[:200] or 'Official timetable'))
@@ -492,7 +499,7 @@ def teacher_owns_entry(entry, user, links):
 
 def teacher_alerts_for(user):
     """Create (once per period per day) and return 'next hour' reminders for a faculty member."""
-    now = datetime.now()
+    now = tzutil.local_naive_now()  # timetable times are local wall times
     entries = TimetableEntry.query.filter(TimetableEntry.day == now.weekday()) \
         .order_by(TimetableEntry.start_time).all()
     links = db.session.query(FacultySubject.user_id, Subject) \
@@ -550,7 +557,7 @@ def api_alerts():
     branch, sem = class_of(current_user)
     if not branch or not sem:
         return jsonify({'alerts': []})
-    now = datetime.now()
+    now = tzutil.local_naive_now()  # timetable times are local wall times
     out = []
     for e in TimetableEntry.query.filter(branch_is(TimetableEntry.branch, branch), TimetableEntry.semester == sem,
                                          TimetableEntry.day == now.weekday()):
@@ -582,7 +589,7 @@ def api_alerts():
         out.append({'title': title, 'message': msg, 'link': url_for('sched.view'), 'kind': e.kind})
     # pop up "timetable updated" notices once each, so students notice changes without opening the bell
     seen = set(session.get('toasted', []))
-    since = datetime.utcnow() - timedelta(hours=24)
+    since = tzutil.utc_naive_now() - timedelta(hours=24)
     for n in Notification.query.filter(Notification.user_id == current_user.id, Notification.is_read == False,
                                        Notification.title.in_(('Class timetable updated', 'New timetable document')),
                                        Notification.created_at >= since):

@@ -16,7 +16,7 @@
                 {% if ann.is_important %}<span class="badge bg-danger me-1">Important</span>{% endif %}
                 {{ ann.title }}
             </h2>
-            <small class="text-muted text-nowrap">{{ ann.created_at.strftime('%d %b %Y') }}</small>
+            <small class="text-muted text-nowrap">{{ ann.created_at|localdt('%d %b %Y') }}</small>
         </div>
         <p class="mb-3 text-muted" style="white-space:pre-line">{{ ann.content }}</p>
         <div class="d-flex align-items-center gap-2 small text-muted"><span class="avatar-circle sm">{{ ann.author.full_name[0] if ann.author else '?' }}</span>{{ ann.author.full_name if ann.author else '—' }}</div>

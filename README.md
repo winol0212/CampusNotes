@@ -30,6 +30,10 @@ CampusNotes always runs on its local **SQLite** database (`instance/campusnotes.
 - **Restore:** on boot, *before* tables are created and before demo seeding, if the local SQLite file is missing/empty and a Neon snapshot exists, the latest snapshot is restored (checksum- and integrity-checked first). A local database that already has data is never overwritten. Demo seeding (`demo_seed.py`) then only fills in what is missing, so restored real data is preserved and the one-tap demo logins keep working.
 - **Limitations:** only the SQLite database **rows** are backed up. **Uploaded files are NOT backed up** (`static/uploads/...` — note/assignment/submission files, timetable PDFs), so after a restore on a fresh host, a restored row may point at a file that no longer exists. Snapshots are whole-file and last-write-wins (no per-row sync or conflict merging), and with multiple server workers each may snapshot — identical snapshots are de-duplicated by checksum. The driver is `psycopg[binary]` (psycopg 3: maintained, ships wheels, no build tools needed on Render).
 
+## Timezone
+
+All times are shown in **Asia/Kolkata** (India) by default, even on hosts that run in UTC such as Render. Audit timestamps (`created_at` etc.) are stored in UTC and converted for display; timetable periods, assignment deadlines and note expiry are local wall times and are compared against India time. Override with the `APP_TIMEZONE` environment variable (see `tzutil.py`).
+
 ## What changed
 - **Design system** (`static/css/style.css`): dark-first palette (#10131D / #1E2535 / accent #8B7CFF), light theme toggle, Plus Jakarta Sans + Inter, bento dashboards.
 - **App shell** (`templates/base.html`): collapsible role-aware sidebar (icon-only mode and mobile drawer), top bar with search, Ctrl+K palette, notification bell, theme toggle, avatar menu and breadcrumbs.

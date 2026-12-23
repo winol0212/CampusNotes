@@ -29,6 +29,7 @@ from sqlalchemy import func, or_
 import access
 import ai_engine
 import catalog
+import tzutil
 from models import (db, User, Subject, Note, Assignment, Announcement, Branch, FacultySubject,
                     PreviousPaper, ImportantQuestion, ExamSubject, TimetableEntry, TimetableFile,
                     Submission, Doubt, DoubtReply, AppSetting)
@@ -546,7 +547,7 @@ def ai_settings():
     last = ai_engine.last_status()
     return render_template('admin_ai.html', cfg=cfg, masked=ai_engine.mask_key(cfg['key']),
                            suggestions=MODEL_SUGGESTIONS, last=last,
-                           last_time=datetime.fromtimestamp(last['at']).strftime('%d %b %Y, %I:%M %p') if last['at'] else None)
+                           last_time=datetime.fromtimestamp(last['at'], tzutil.APP_TZ).strftime('%d %b %Y, %I:%M %p') if last['at'] else None)
 
 
 def _save_ai(key, model, enabled):
@@ -617,13 +618,13 @@ def ai_test():
     if not KEY_RE.match(key):
         return jsonify(ok=False, title='Invalid key format', detail='A key has no spaces or quotes. Copy it again from Google AI Studio (use the copy button).')
     model = ai_engine.clean_model(data.get('model')) or ai_engine.get_config()['model']
-    t0 = datetime.now()
+    t0 = tzutil.utc_now()
     try:
         reply = ai_engine.call_llm('You are a connection tester. Reply with exactly: OK',
                                    'Say OK.', 20, key=key, model=model, fallback=False, timeout=25)
     except ai_engine.AIError as e:
         return jsonify(ok=False, title='Not working', detail=str(e), model=model, status=e.status)
-    ms = int((datetime.now() - t0).total_seconds() * 1000)
+    ms = int((tzutil.utc_now() - t0).total_seconds() * 1000)
     return jsonify(ok=True, title='Working', model=model, ms=ms,
                    detail=f'Gemini answered in {ms} ms using {model}.', reply=reply[:80])
 

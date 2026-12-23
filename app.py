@@ -18,6 +18,7 @@ import access
 import backup
 import catalog
 import demo_seed
+import tzutil
 from admin_panel import bp as admin_bp, overview as admin_overview
 from class_schedule import bp as sched_bp, next_class_for, entries_for_class, class_of
 from exam_prep import bp as exam_prep_bp, prep_snapshot, focus_minutes_by_day
@@ -40,6 +41,7 @@ def my_subject_ids():
     return {l.subject_id for l in FacultySubject.query.filter_by(user_id=current_user.id)}
 
 
+app.jinja_env.filters.update(localdt=tzutil.format_local, walldt=tzutil.format_wall)
 app.jinja_env.globals.update(expiry_info=access.expiry_info, EXPIRY_CHOICES=access.EXPIRY_CHOICES,
                              branch_names=catalog.branch_names, my_subject_ids=my_subject_ids)
 
@@ -129,7 +131,7 @@ def get_note(note_id):
 def notify_note_audience(note):
     """Tell the students this note is for that it is available for a limited time."""
     students = User.query.filter_by(role='student').all()
-    until = note.expires_at.strftime('%d %b, %I:%M %p')
+    until = tzutil.format_wall(note.expires_at, '%d %b, %I:%M %p')  # expiry is local wall time
     for st in students:
         if (not note.branch or st.branch == note.branch) and (not note.semester or st.semester == note.semester):
             db.session.add(Notification(user_id=st.id, title='Timed note posted',
@@ -284,7 +286,7 @@ def dashboard():
         pending_assignments = Assignment.query.filter(
             or_(Assignment.branch == current_user.branch, Assignment.branch == None),
             or_(Assignment.semester == current_user.semester, Assignment.semester == None),
-            Assignment.deadline > datetime.utcnow()
+            Assignment.deadline > tzutil.local_naive_now()  # deadlines are local wall times
         ).count()
         recent_notes = access.visible(Note.query.filter_by(is_approved=True), current_user) \
             .order_by(Note.created_at.desc()).limit(6).all()
@@ -298,18 +300,18 @@ def dashboard():
         upcoming_deadlines = [a for a in Assignment.query.filter(
             or_(Assignment.branch == current_user.branch, Assignment.branch == None),
             or_(Assignment.semester == current_user.semester, Assignment.semester == None),
-            Assignment.deadline > datetime.utcnow()).order_by(Assignment.deadline.asc()).limit(10).all()
+            Assignment.deadline > tzutil.local_naive_now()).order_by(Assignment.deadline.asc()).limit(10).all()
             if a.id not in submitted_ids][:5]
         popular_notes = access.visible(Note.query.filter_by(is_approved=True), current_user) \
             .order_by(Note.views.desc()).limit(4).all()
         by_day = focus_minutes_by_day(current_user)
-        week_days = [date.today() - timedelta(days=i) for i in range(6, -1, -1)]
+        week_days = [tzutil.local_today() - timedelta(days=i) for i in range(6, -1, -1)]
         week = {'labels': [d.strftime('%a') for d in week_days],
                 'hours': [round(by_day.get(d, 0) / 60, 2) for d in week_days]}
         today_classes = []
         c_branch, c_sem = class_of(current_user)
         if c_branch and c_sem:
-            today_classes = [e for e in entries_for_class(c_branch, c_sem) if e.day == datetime.now().weekday()]
+            today_classes = [e for e in entries_for_class(c_branch, c_sem) if e.day == tzutil.local_naive_now().weekday()]
         return render_template('dashboard_student.html', notes_count=notes_count,
                                upcoming_deadlines=upcoming_deadlines, popular_notes=popular_notes,
                                week=week, today_classes=today_classes, submitted_ids=submitted_ids,
@@ -387,7 +389,7 @@ def upload_note():
             return render_template('upload_note.html', subjects=subjects)
         
         filename = secure_filename(file.filename)
-        timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+        timestamp = tzutil.timestamp_name()
         unique_name = f"{timestamp}_{filename}"
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'notes', unique_name)
         file.save(filepath)
@@ -582,7 +584,7 @@ def create_assignment():
         attachment_name = None
         if file and file.filename and allowed_file(file.filename):
             filename = secure_filename(file.filename)
-            timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+            timestamp = tzutil.timestamp_name()
             attachment_name = f"{timestamp}_{filename}"
             file.save(os.path.join(app.config['UPLOAD_FOLDER'], 'assignments', attachment_name))
         
@@ -605,7 +607,7 @@ def create_assignment():
             students = students.filter_by(semester=int(semester))
         for s in students.all():
             create_notification(s.id, f'New Assignment: {title}',
-                                f'Deadline: {deadline.strftime("%d %b %Y %H:%M")}',
+                                f'Deadline: {tzutil.format_wall(deadline, "%d %b %Y, %I:%M %p")}',
                                 url_for('assignment_detail', assignment_id=assignment.id))
         
         flash('Assignment created successfully!', 'success')
@@ -659,12 +661,12 @@ def submit_assignment(assignment_id):
         return redirect(url_for('assignment_detail', assignment_id=assignment_id))
     
     filename = secure_filename(file.filename)
-    timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+    timestamp = tzutil.timestamp_name()
     unique_name = f"{timestamp}_{current_user.username}_{filename}"
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'submissions', unique_name)
     file.save(filepath)
     
-    is_late = datetime.utcnow() > assignment.deadline
+    is_late = tzutil.local_naive_now() > assignment.deadline
     submission = Submission(
         assignment_id=assignment_id, student_id=current_user.id,
         filename=unique_name, is_late=is_late,
@@ -860,7 +862,7 @@ def inject_globals():
     if current_user.is_authenticated and current_user.role == 'student':
         from models import FlashcardReview
         due = FlashcardReview.query.filter(FlashcardReview.user_id == current_user.id,
-                                           FlashcardReview.due_date <= datetime.utcnow().date()).count()
+                                           FlashcardReview.due_date <= tzutil.local_today()).count()
     return {'unread_count': unread, 'ai_mode_label': ai_engine.mode_label(), 'due_cards': due}
 
 # ==================== AI FEATURES ====================
@@ -979,8 +981,8 @@ def study_stats(user):
     attempts = QuizAttempt.query.filter_by(user_id=user.id).order_by(QuizAttempt.created_at.desc()).all()
     xp = sum(a.score for a in attempts) * 10
     pct = round(100 * sum(a.score for a in attempts) / max(1, sum(a.total for a in attempts)))
-    days = {a.created_at.date() for a in attempts}
-    streak, day = 0, datetime.utcnow().date()
+    days = {tzutil.local_date_of(a.created_at) for a in attempts}  # created_at is UTC
+    streak, day = 0, tzutil.local_today()
     if day not in days:
         day -= timedelta(days=1)
     while day in days:
@@ -1009,7 +1011,7 @@ def api_search():
         results.append({'type': 'Note', 'title': n.title, 'sub': n.subject.name if n.subject else n.file_type.upper(),
                         'url': url_for('note_detail', note_id=n.id), 'icon': 'bi-file-earmark-text'})
     for a in Assignment.query.filter(Assignment.title.ilike(like)).limit(4):
-        results.append({'type': 'Assignment', 'title': a.title, 'sub': 'Due ' + a.deadline.strftime('%d %b'),
+        results.append({'type': 'Assignment', 'title': a.title, 'sub': 'Due ' + tzutil.format_wall(a.deadline, '%d %b'),
                         'url': url_for('assignment_detail', assignment_id=a.id), 'icon': 'bi-clipboard-check'})
     return jsonify({'results': results})
 
@@ -1055,7 +1057,7 @@ def set_note_expiry(note_id):
         was_hidden = note.is_expired
         note.expires_at = when
         flash('Note is now permanent.' if when is None else
-              f'Students can see this note until {when:%d %b %Y, %I:%M %p}.', 'success')
+              f'Students can see this note until {tzutil.format_wall(when)}.', 'success')
         if when and was_hidden:
             db.session.commit()
             notify_note_audience(note)

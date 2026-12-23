@@ -8,8 +8,9 @@ endpoint treats expired notes the same way:
     and can be extended or made permanent).
   * Students only see notes that are approved AND not expired.
 
-Times are stored as naive *local* times (datetime.now()) so "1 hour from now"
-means 1 hour on the clock of the machine running the site.
+Expiry times are stored as naive *app-local wall* times (Asia/Kolkata by
+default, see tzutil.py) so "1 hour from now" and a custom date/time mean what
+the faculty member sees on their own clock, even though Render runs in UTC.
 """
 import re
 from datetime import datetime, timedelta
@@ -17,6 +18,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import or_, and_
 
 from models import Note, Subject
+import tzutil
 
 # (value, label) pairs for the "how long should this note stay visible" selector
 EXPIRY_CHOICES = [
@@ -29,7 +31,8 @@ EXPIRY_CHOICES = [
 
 
 def now():
-    return datetime.now()
+    """Current app-local wall time (expiry values are local wall times)."""
+    return tzutil.local_naive_now()
 
 
 def is_staff(user):

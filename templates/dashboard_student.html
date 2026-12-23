@@ -115,7 +115,7 @@
         {% for a in upcoming_deadlines %}
         <a class="row-item" href="{{ url_for('assignment_detail', assignment_id=a.id) }}"><span class="ftype"><i class="bi bi-clipboard2"></i></span>
             <span class="ri-main"><span class="ri-title d-block">{{ a.title }}</span><span class="ri-sub">{{ a.subject.name if a.subject else 'General' }}</span></span>
-            <span class="small fw-semibold text-muted">{{ a.deadline.strftime('%d %b') }}</span></a>
+            <span class="small fw-semibold text-muted">{{ a.deadline|walldt('%d %b') }}</span></a>
         {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-check2-circle"></i></div><h5>All caught up</h5><p>No pending deadlines right now.</p></div>{% endfor %}
     </section>
 
@@ -124,7 +124,7 @@
         <div class="bc-title"><span class="t"><i class="bi bi-megaphone t-ico"></i> Announcements</span><a href="{{ url_for('announcements_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
         {% for ann in announcements %}
         <div class="row-item"><span class="ftype" style="{{ 'background:var(--danger-soft);color:var(--danger)' if ann.is_important }}"><i class="bi bi-megaphone"></i></span>
-            <span class="ri-main"><span class="ri-title d-block">{{ ann.title }}</span><span class="ri-sub">{{ ann.created_at.strftime('%d %b %Y') }}{% if ann.is_important %} · Important{% endif %}</span></span></div>
+            <span class="ri-main"><span class="ri-title d-block">{{ ann.title }}</span><span class="ri-sub">{{ ann.created_at|localdt('%d %b %Y') }}{% if ann.is_important %} · Important{% endif %}</span></span></div>
         {% else %}<div class="empty-state py-3"><div class="es-ico"><i class="bi bi-inbox"></i></div><h5>Nothing new</h5><p>No announcements yet.</p></div>{% endfor %}
     </section>
 
@@ -138,7 +138,7 @@
                 <a href="{{ url_for('note_detail', note_id=note.id) }}" class="d-flex gap-3 align-items-center p-2 rounded-3 text-decoration-none hover-shadow border">
                     <span class="ftype {{ note.file_type }}"><i class="bi {{ 'bi-file-earmark-pdf' if note.file_type == 'pdf' else 'bi-file-earmark-text' }}"></i></span>
                     <span class="min-w-0"><span class="d-block fw-medium text-body text-truncate">{{ note.title }}</span>
-                    <small class="text-muted">{{ note.subject.name if note.subject else note.file_type|upper }} · {{ note.created_at.strftime('%d %b') }}</small></span>
+                    <small class="text-muted">{{ note.subject.name if note.subject else note.file_type|upper }} · {{ note.created_at|localdt('%d %b') }}</small></span>
                 </a>
             </div>
             {% endfor %}

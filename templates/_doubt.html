@@ -2,7 +2,7 @@
 <div class="doubt {{ 'resolved' if d.is_resolved }}" id="doubt-{{ d.id }}">
     <div class="d-flex justify-content-between align-items-start gap-2">
         <div class="d-flex gap-2"><span class="avatar-circle flex-shrink-0">{{ d.author.full_name[0] }}</span>
-            <div><strong>{{ d.author.full_name }}</strong> <span class="text-muted small">· {{ d.created_at.strftime('%d %b, %H:%M') }}</span>
+            <div><strong>{{ d.author.full_name }}</strong> <span class="text-muted small">· {{ d.created_at|localdt('%d %b, %I:%M %p') }}</span>
                 {% if show_note %}<div class="small"><a href="{{ url_for('note_detail', note_id=d.note_id) }}"><i class="bi bi-file-earmark-text"></i> {{ d.note.title }}</a></div>{% endif %}</div></div>
         {% if d.is_resolved %}<span class="badge bg-success">Resolved</span>{% else %}<span class="badge bg-warning text-dark">Open</span>{% endif %}
     </div>
@@ -11,7 +11,7 @@
     <div class="doubt-reply {{ 'ai' if r.is_ai }}">
         <div class="small mb-1">
             {% if r.is_ai %}<span class="badge bg-primary"><i class="bi bi-stars"></i> AI suggestion</span> <span class="text-muted">verify with your faculty</span>
-            {% else %}<strong>{{ r.author.full_name }}</strong> {% if r.author.role in ['faculty','admin'] %}<span class="badge bg-success">Faculty</span>{% endif %}<span class="text-muted">· {{ r.created_at.strftime('%d %b, %H:%M') }}</span>{% endif %}
+            {% else %}<strong>{{ r.author.full_name }}</strong> {% if r.author.role in ['faculty','admin'] %}<span class="badge bg-success">Faculty</span>{% endif %}<span class="text-muted">· {{ r.created_at|localdt('%d %b, %I:%M %p') }}</span>{% endif %}
         </div>
         <div style="white-space:pre-wrap">{{ r.body }}</div>
     </div>

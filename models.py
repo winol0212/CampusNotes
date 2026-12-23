@@ -1,4 +1,6 @@
 from datetime import datetime
+
+import tzutil
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -16,7 +18,7 @@ class User(UserMixin, db.Model):
     branch = db.Column(db.String(50))
     semester = db.Column(db.Integer)
     is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
     profile_pic = db.Column(db.String(200), default='default.png')
     
     # Relationships
@@ -80,16 +82,16 @@ class Note(db.Model):
     important_topics = db.Column(db.Text)  # JSON string
     exam_questions = db.Column(db.Text)  # JSON string
     expires_at = db.Column(db.DateTime, nullable=True)  # after this moment students can no longer see the note
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
+    updated_at = db.Column(db.DateTime, default=tzutil.utc_naive_now, onupdate=tzutil.utc_naive_now)
 
     @property
     def is_expired(self):
-        return bool(self.expires_at and self.expires_at <= datetime.now())
+        return bool(self.expires_at and self.expires_at <= tzutil.local_naive_now())  # expires_at is local wall time
 
     @property
     def seconds_left(self):
-        return None if not self.expires_at else int((self.expires_at - datetime.now()).total_seconds())
+        return None if not self.expires_at else int((self.expires_at - tzutil.local_naive_now()).total_seconds())
     
     ratings = db.relationship('Rating', backref='note', lazy='dynamic', cascade='all, delete-orphan')
     bookmarks = db.relationship('Bookmark', backref='note', lazy='dynamic', cascade='all, delete-orphan')
@@ -118,13 +120,13 @@ class Assignment(db.Model):
     deadline = db.Column(db.DateTime, nullable=False)
     max_marks = db.Column(db.Integer, default=10)
     attachment = db.Column(db.String(255))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
     
     submissions = db.relationship('Submission', backref='assignment', lazy='dynamic', cascade='all, delete-orphan')
     
     @property
     def is_past_deadline(self):
-        return datetime.utcnow() > self.deadline
+        return tzutil.local_naive_now() > self.deadline  # deadline is local wall time
 
 class Submission(db.Model):
     __tablename__ = 'submissions'
@@ -132,7 +134,7 @@ class Submission(db.Model):
     assignment_id = db.Column(db.Integer, db.ForeignKey('assignments.id'))
     student_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     filename = db.Column(db.String(255))
-    submitted_at = db.Column(db.DateTime, default=datetime.utcnow)
+    submitted_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
     status = db.Column(db.String(20), default='submitted')  # submitted, late, graded
     marks = db.Column(db.Float)
     feedback = db.Column(db.Text)
@@ -144,7 +146,7 @@ class Rating(db.Model):
     note_id = db.Column(db.Integer, db.ForeignKey('notes.id'))
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     score = db.Column(db.Integer, nullable=False)  # 1-5
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
     
     __table_args__ = (db.UniqueConstraint('note_id', 'user_id', name='unique_rating'),)
 
@@ -153,7 +155,7 @@ class Bookmark(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     note_id = db.Column(db.Integer, db.ForeignKey('notes.id'))
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
     
     __table_args__ = (db.UniqueConstraint('note_id', 'user_id', name='unique_bookmark'),)
 
@@ -163,7 +165,7 @@ class Comment(db.Model):
     note_id = db.Column(db.Integer, db.ForeignKey('notes.id'))
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     content = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
 class Announcement(db.Model):
     __tablename__ = 'announcements'
@@ -175,7 +177,7 @@ class Announcement(db.Model):
     branch = db.Column(db.String(50))
     semester = db.Column(db.Integer)
     is_important = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
     
     author = db.relationship('User', backref='announcements')
 
@@ -187,7 +189,7 @@ class Notification(db.Model):
     message = db.Column(db.Text)
     link = db.Column(db.String(255))
     is_read = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
 class QuizAttempt(db.Model):
     """Stores each finished AI quiz so we can show XP, streaks and a leaderboard."""
@@ -197,7 +199,7 @@ class QuizAttempt(db.Model):
     note_id = db.Column(db.Integer, db.ForeignKey('notes.id'), nullable=True)
     score = db.Column(db.Integer, nullable=False)
     total = db.Column(db.Integer, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     user = db.relationship('User', backref=db.backref('quiz_attempts', lazy='dynamic'))
     note = db.relationship('Note', backref=db.backref('quiz_attempts', lazy='dynamic',
@@ -217,7 +219,7 @@ class ExamSubject(db.Model):
     name = db.Column(db.String(120), nullable=False)
     exam_date = db.Column(db.Date, nullable=False)
     difficulty = db.Column(db.Integer, default=2)          # 1 easy, 2 medium, 3 hard
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     subject = db.relationship('Subject')
     items = db.relationship('SyllabusItem', backref='exam', cascade='all, delete-orphan',
@@ -287,7 +289,7 @@ class QuizAnswer(db.Model):
     note_id = db.Column(db.Integer, db.ForeignKey('notes.id'), nullable=True)
     topic = db.Column(db.String(120), nullable=False)
     correct = db.Column(db.Boolean, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     note = db.relationship('Note', backref=db.backref('quiz_answers', lazy='dynamic',
                                                       cascade='all, delete-orphan'))
@@ -305,7 +307,7 @@ class PreviousPaper(db.Model):
     extracted_text = db.Column(db.Text)
     uploader_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     downloads = db.Column(db.Integer, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     subject = db.relationship('Subject')
     uploader = db.relationship('User')
@@ -320,7 +322,7 @@ class ImportantQuestion(db.Model):
     marks = db.Column(db.Integer)
     hint = db.Column(db.Text)
     creator_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     subject = db.relationship('Subject')
     creator = db.relationship('User')
@@ -341,7 +343,7 @@ class FocusSession(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     minutes = db.Column(db.Integer, nullable=False)
     source = db.Column(db.String(10), default='timer')     # timer | manual
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
 
 class Doubt(db.Model):
@@ -351,7 +353,7 @@ class Doubt(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     body = db.Column(db.Text, nullable=False)
     is_resolved = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     note = db.relationship('Note', backref=db.backref('doubts', lazy='dynamic', cascade='all, delete-orphan'))
     author = db.relationship('User')
@@ -366,7 +368,7 @@ class DoubtReply(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     body = db.Column(db.Text, nullable=False)
     is_ai = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     author = db.relationship('User')
 
@@ -390,7 +392,7 @@ class TimetableEntry(db.Model):
     teacher = db.Column(db.String(100))
     reminder = db.Column(db.String(255))                   # e.g. "Keep your observation ready"
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     creator = db.relationship('User')
 
@@ -405,7 +407,7 @@ class TimetableFile(db.Model):
     filename = db.Column(db.String(255), nullable=False)
     file_type = db.Column(db.String(10))
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
     creator = db.relationship('User')
 
@@ -429,7 +431,7 @@ class Branch(db.Model):
     __tablename__ = 'branches'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), unique=True, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=tzutil.utc_naive_now)
 
 
 class FacultySubject(db.Model):
@@ -449,4 +451,4 @@ class AppSetting(db.Model):
     __tablename__ = 'app_settings'
     key = db.Column(db.String(60), primary_key=True)
     value = db.Column(db.Text)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=tzutil.utc_naive_now, onupdate=tzutil.utc_naive_now)

@@ -21,6 +21,7 @@ import access
 import ai_engine
 import catalog
 import planner
+import tzutil
 from models import (db, User, Subject, Note, Notification, ExamSubject, SyllabusItem, PlanSettings,
                     StudySession, FlashcardReview, QuizAttempt, QuizAnswer, PreviousPaper,
                     ImportantQuestion, QuestionPrep, FocusSession, Doubt, DoubtReply)
@@ -79,7 +80,7 @@ def _notify(user_id, title, message, link):
 
 # ------------------------------------------------------------- plan engine
 def _plan_payload(user):
-    today = date.today()
+    today = tzutil.local_today()
     exams = ExamSubject.query.filter(ExamSubject.user_id == user.id, ExamSubject.exam_date > today) \
         .order_by(ExamSubject.exam_date).all()
     payload = []
@@ -100,7 +101,7 @@ def _plan_payload(user):
 
 def compute_plan(user):
     s = _settings(user)
-    return planner.build_plan(_plan_payload(user), s.daily_hours, s.rest_weekday, date.today())
+    return planner.build_plan(_plan_payload(user), s.daily_hours, s.rest_weekday, tzutil.local_today())
 
 
 def regenerate(user):
@@ -140,16 +141,16 @@ def weak_topics(user, limit=None):
 
 
 def focus_minutes_by_day(user, days=84):
-    since = datetime.utcnow() - timedelta(days=days + 1)
+    since = tzutil.utc_naive_now() - timedelta(days=days + 1)
     rows = FocusSession.query.filter(FocusSession.user_id == user.id, FocusSession.created_at >= since).all()
     by_day = defaultdict(int)
     for r in rows:
-        by_day[r.created_at.date()] += r.minutes
+        by_day[tzutil.local_date_of(r.created_at)] += r.minutes  # created_at is UTC
     return by_day
 
 
 def study_streak(by_day):
-    streak, day = 0, date.today()
+    streak, day = 0, tzutil.local_today()
     if by_day.get(day, 0) == 0:
         day -= timedelta(days=1)
     while by_day.get(day, 0) > 0:
@@ -165,14 +166,14 @@ def live_cards(user):
 
 
 def due_card_count(user):
-    return live_cards(user).filter(FlashcardReview.due_date <= date.today()).count()
+    return live_cards(user).filter(FlashcardReview.due_date <= tzutil.local_today()).count()
 
 
 def prep_snapshot(user):
     """Small summary for the student dashboard."""
     if user.role != 'student':
         return None
-    today = date.today()
+    today = tzutil.local_today()
     exams = ExamSubject.query.filter(ExamSubject.user_id == user.id, ExamSubject.exam_date >= today) \
         .order_by(ExamSubject.exam_date).limit(3).all()
     for e in exams:
@@ -188,7 +189,7 @@ def prep_snapshot(user):
 @bp.route('/exam-prep')
 @roles('student')
 def planner_home():
-    today = date.today()
+    today = tzutil.local_today()
     exams = ExamSubject.query.filter_by(user_id=current_user.id).order_by(ExamSubject.exam_date).all()
     upcoming = [e for e in exams if e.exam_date >= today]
     past = [e for e in exams if e.exam_date < today]
@@ -220,7 +221,7 @@ def add_exam():
     if not name or not exam_date:
         flash('Please enter a subject name and an exam date.', 'danger')
         return redirect(url_for('prep.planner_home'))
-    if exam_date <= date.today():
+    if exam_date <= tzutil.local_today():
         flash('The exam date must be in the future.', 'danger')
         return redirect(url_for('prep.planner_home'))
     diff = min(3, max(1, request.form.get('difficulty', 2, type=int)))
@@ -286,7 +287,7 @@ def generate():
 @roles('student')
 def syllabus(exam_id):
     e = _own_exam(exam_id)
-    e.days_left = (e.exam_date - date.today()).days
+    e.days_left = (e.exam_date - tzutil.local_today()).days
     notes = Note.query.filter(Note.subject_id == e.subject_id, Note.is_approved == True, access.live_clause()).order_by(Note.title).all() if e.subject_id else []
     weak = [w for w in weak_topics(current_user)[0] if w['note_id'] in {n.id for n in notes}]
     return render_template('exam_syllabus.html', exam=e, notes=notes, weak=weak)
@@ -395,9 +396,9 @@ def timetable():
     exams = {e.id: e for e in ExamSubject.query.filter_by(user_id=current_user.id).all()}
     total = sum(s.minutes for s in sessions)
     done = sum(s.minutes for s in sessions if s.done)
-    return render_template('timetable.html', days=_group_by_date(sessions), exams=exams, today=date.today(),
+    return render_template('timetable.html', days=_group_by_date(sessions), exams=exams, today=tzutil.local_today(),
                            total_hours=round(total / 60, 1), done_hours=round(done / 60, 1),
-                           upcoming_exams=sorted([e for e in exams.values() if e.exam_date >= date.today()],
+                           upcoming_exams=sorted([e for e in exams.values() if e.exam_date >= tzutil.local_today()],
                                                  key=lambda e: e.exam_date))
 
 
@@ -408,7 +409,7 @@ def _ics_escape(t):
 @bp.route('/exam-prep/timetable.ics')
 @roles('student')
 def timetable_ics():
-    now = datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')
+    now = tzutil.utc_now().strftime('%Y%m%dT%H%M%SZ')
     lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CampusNotes//Exam Planner//EN', 'CALSCALE:GREGORIAN']
 
     def event(uid, d, summary, desc=''):
@@ -434,7 +435,7 @@ def timetable_ics():
 @bp.route('/revise')
 @roles('student')
 def revise():
-    today = date.today()
+    today = tzutil.local_today()
     q = live_cards(current_user)
     total = q.count()
     due = q.filter(FlashcardReview.due_date <= today).count()
@@ -449,7 +450,7 @@ def revise():
 @bp.route('/api/revise/due')
 @roles('student')
 def api_due():
-    cards = live_cards(current_user).filter(FlashcardReview.due_date <= date.today()) \
+    cards = live_cards(current_user).filter(FlashcardReview.due_date <= tzutil.local_today()) \
         .order_by(FlashcardReview.due_date, FlashcardReview.id).limit(40).all()
     return jsonify({'cards': [{'id': c.id, 'q': c.question, 'a': c.answer, 'note_id': c.note_id,
                                'note': c.note.title if c.note else '', 'box': c.box} for c in cards]})
@@ -462,7 +463,7 @@ def api_answer():
     card = db.session.get(FlashcardReview, data.get('id') or 0)
     if not card or card.user_id != current_user.id or data.get('rating') not in ('again', 'hard', 'good', 'easy'):
         return jsonify({'error': 'bad request'}), 400
-    card.box, card.due_date = planner.next_review(card.box, data['rating'], date.today())
+    card.box, card.due_date = planner.next_review(card.box, data['rating'], tzutil.local_today())
     card.reps += 1
     db.session.commit()
     return jsonify({'box': card.box, 'due': card.due_date.isoformat()})
@@ -484,7 +485,7 @@ def api_enroll(note_id):
         ck = hashlib.sha1((c['q'] + c['a']).encode('utf-8')).hexdigest()[:20]
         if not FlashcardReview.query.filter_by(user_id=current_user.id, note_id=note.id, card_key=ck).first():
             db.session.add(FlashcardReview(user_id=current_user.id, note_id=note.id, card_key=ck,
-                                           question=c['q'], answer=c['a'], box=0, due_date=date.today()))
+                                           question=c['q'], answer=c['a'], box=0, due_date=tzutil.local_today()))
             added += 1
     db.session.commit()
     return jsonify({'added': added, 'total': len(cards)})
@@ -653,7 +654,7 @@ def papers():
     if subject_id and len(items) >= 2:
         repeated, topics = repeated_questions(items), frequent_topics(items)
     return render_template('papers.html', papers=items, subjects=subjects, subject_id=subject_id,
-                           repeated=repeated, topics=topics, year_now=date.today().year)
+                           repeated=repeated, topics=topics, year_now=tzutil.local_today().year)
 
 
 @bp.route('/papers/upload', methods=['POST'])
@@ -671,7 +672,7 @@ def upload_paper():
         return redirect(url_for('prep.papers'))
     folder = os.path.join(current_app.config['UPLOAD_FOLDER'], 'papers')
     os.makedirs(folder, exist_ok=True)
-    name = f"{datetime.now():%Y%m%d%H%M%S}_{secure_filename(f.filename)}"
+    name = f"{tzutil.timestamp_name()}_{secure_filename(f.filename)}"
     path = os.path.join(folder, name)
     f.save(path)
     sub = db.session.get(Subject, subject_id)
@@ -795,7 +796,7 @@ def api_focus():
 @roles('student')
 def stats():
     by_day = focus_minutes_by_day(current_user)
-    today = date.today()
+    today = tzutil.local_today()
     week = [today - timedelta(days=i) for i in range(6, -1, -1)]
     # heat-map: last 12 weeks, Monday-first columns
     start = today - timedelta(days=today.weekday() + 7 * 11)

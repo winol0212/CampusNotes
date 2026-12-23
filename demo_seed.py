@@ -21,6 +21,7 @@ from models import (db, User, Subject, Note, Assignment, Announcement,
                     QuizAnswer, ExamSubject, SyllabusItem, PreviousPaper,
                     ImportantQuestion, Doubt, DoubtReply, TimetableEntry,
                     FacultySubject)
+import tzutil
 import ai_module
 
 BRANCH, SEMESTER = 'MCA', 3
@@ -257,7 +258,7 @@ def seed_demo_content(upload_folder):
     subjects = {s.code: s for s in Subject.query.filter(Subject.code.isnot(None)).all()}
     if not faculty or not subjects:
         return
-    now = datetime.now()
+    now = tzutil.local_naive_now()  # demo deadlines are local wall times
 
     # Faculty teaches the demo subjects (also makes the timetable editor
     # default to MCA Sem 3 for faculty1).
@@ -349,13 +350,13 @@ def seed_demo_content(upload_folder):
             if not sub:
                 continue
             exam = ExamSubject.query.filter_by(user_id=stu.id, name=sub.name).first()
-            exam_date = date.today() + timedelta(days=days)
+            exam_date = tzutil.local_today() + timedelta(days=days)
             if not exam:
                 exam = ExamSubject(user_id=stu.id, subject_id=sub.id, name=sub.name,
                                    exam_date=exam_date, difficulty=difficulty)
                 db.session.add(exam)
                 db.session.flush()
-            elif exam.exam_date < date.today():
+            elif exam.exam_date < tzutil.local_today():
                 exam.exam_date = exam_date
             for pos, (item_title, done) in enumerate(items):
                 if not SyllabusItem.query.filter_by(exam_id=exam.id, title=item_title).first():

@@ -13,7 +13,7 @@
         <div class="kv"><span>Email</span><b>{{ current_user.email }}</b></div>
         <div class="kv"><span>Branch</span><b>{{ current_user.branch or '—' }}</b></div>
         {% if current_user.role == 'student' %}<div class="kv"><span>Semester</span><b>{{ current_user.semester or '—' }}</b></div>{% endif %}
-        <div class="kv"><span>Joined</span><b>{{ current_user.created_at.strftime('%d %b %Y') }}</b></div>
+        <div class="kv"><span>Joined</span><b>{{ current_user.created_at|localdt('%d %b %Y') }}</b></div>
     </div></div>
 </div></div>
 {% endblock %}

@@ -11,7 +11,7 @@
     <div class="row-item align-items-start">
         <span class="ftype" style="{{ 'background:var(--accent-soft);color:var(--accent)' if not n.is_read }}"><i class="bi bi-bell"></i></span>
         <div class="ri-main">
-            <div class="d-flex justify-content-between gap-2"><strong class="small">{{ n.title }}</strong><small class="text-muted text-nowrap">{{ n.created_at.strftime('%d %b %H:%M') }}</small></div>
+            <div class="d-flex justify-content-between gap-2"><strong class="small">{{ n.title }}</strong><small class="text-muted text-nowrap">{{ n.created_at|localdt('%d %b %I:%M %p') }}</small></div>
             <div class="small text-muted">{{ n.message }}</div>
             {% if n.link %}<a href="{{ n.link }}" class="small fw-medium">View <i class="bi bi-arrow-right"></i></a>{% endif %}
         </div>
