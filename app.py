@@ -946,6 +946,9 @@ def api_ai_demo():
 @app.route('/api/assistant', methods=['POST'])
 @login_required
 def api_assistant():
+    # Chatbot is a student/faculty feature; admin manages AI settings instead.
+    if current_user.role == 'admin':
+        return jsonify({'error': 'The AI chatbot is available for students and faculty.'}), 403
     data = request.get_json(silent=True) or {}
     q = access.visible(Note.query.filter_by(is_approved=True), current_user)
     if current_user.role == 'student' and current_user.branch:

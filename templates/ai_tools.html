@@ -20,7 +20,7 @@
         <button class="studio-tool" data-tool="questions" type="button"><i class="bi bi-question-circle"></i><b>Exam Questions</b><small>Short-answer and long-answer practice.</small></button>
         <button class="studio-tool" data-tool="flashcards" type="button"><i class="bi bi-layers"></i><b>Flashcards</b><small>Flip cards to memorise definitions.</small></button>
         <button class="studio-tool" data-tool="quiz" type="button"><i class="bi bi-patch-question"></i><b>MCQ Quiz</b><small>Exam-style multiple choice with XP.</small></button>
-        <button class="studio-tool" id="studioAsk" type="button"><i class="bi bi-chat-dots"></i><b>Ask AI</b><small>Chat with the campus tutor.</small></button>
+        {% if current_user.role != 'admin' %}<button class="studio-tool" id="studioAsk" type="button"><i class="bi bi-chat-dots"></i><b>Ask AI</b><small>Chat with the campus tutor.</small></button>{% endif %}
     </div>
 
     <div class="row g-4">

@@ -197,6 +197,8 @@
         </div>
     </div>
 
+    {% if role != 'admin' %}
+    {# AI chatbot + Focus timer are for students/faculty; admin manages AI settings instead. #}
     <!-- Floating dock -->
     <div class="dock">
         <button class="dock-btn dock-timer" id="timerBtn" type="button" aria-label="Focus timer" title="Focus timer"><i class="bi bi-stopwatch"></i></button>
@@ -238,6 +240,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
 {% else %}
 {# =============================== PUBLIC SITE =============================== #}

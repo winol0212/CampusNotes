@@ -780,6 +780,9 @@ def toggle_prepared(qid):
 @bp.route('/api/focus', methods=['POST'])
 @login_required
 def api_focus():
+    # Focus timer is a student/faculty feature, not shown to admin.
+    if current_user.role == 'admin':
+        return jsonify({'error': 'The focus timer is available for students and faculty.'}), 403
     minutes = (request.get_json(silent=True) or {}).get('minutes')
     try:
         minutes = int(minutes)
