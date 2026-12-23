@@ -24,14 +24,14 @@ import tzutil
 
 # username, display name, role, branch, semester, fresh password
 USERS = [
-    ('sweedle', 'Sweedle', 'faculty', 'Computer Science', None, 'faculty123'),
+    ('sweedle', 'Sweedle', 'faculty', 'MCA', None, 'faculty123'),
     ('akshatha', 'Akshatha', 'faculty', 'MCA', None, 'faculty123'),
     ('sucheth', 'Sucheth', 'student', 'MCA', 3, 'student123'),
 ]
 
 # name, code, branch, semester, description
 SUBJECTS = [
-    ('Principles of Cybersecurity', 'MCACB103', 'Computer Science', 3,
+    ('Principles of Cybersecurity', 'MCACB103', 'MCA', 3,
      'Security policies, cryptography, compliance and protecting information systems.'),
     ('Cloud Computing', 'MCADB202', 'MCA', 3,
      'Cloud service and deployment models, virtualisation and cloud platforms.'),
@@ -49,39 +49,20 @@ NOTES = [
     ('Unit 1 - Machine Learning', 'Unit 1', 'MCA305', 'faculty1', 'MCA', 3,
      'Imported from the original project database: classification, regression and generalisation.',
      """Machine learning is a way for computers to learn patterns from examples instead of following only hand-written rules. Classification is a supervised learning task where the model predicts a category, such as spam or not spam. Binary classification has exactly two possible classes, while multiclass classification chooses one label from three or more classes. Logistic regression estimates the probability that an example belongs to a class and is a common first classification model. K-nearest neighbours classifies a new example by looking at the labels of the closest examples in the training data. A support vector machine separates classes with the widest possible margin, and kernel methods let it draw curved boundaries. Naive Bayes uses probability and an independence assumption, which makes it fast for text classification. A decision tree asks a sequence of questions about features, and a random forest combines many decision trees to make the prediction more reliable. Regression is a supervised learning task where the model predicts a continuous number, such as a price or a mark. Simple linear regression uses one input variable, multiple linear regression uses several inputs, and polynomial regression fits curved relationships. Generalisation means a model performs well on new unseen data, not only on the training examples it has already seen. A model that memorises training data but fails on new data is overfitting, so training and test data must always be kept separate. Linear models are valued because they are fast, simple to explain and a strong baseline before trying complex algorithms."""),
-    ('Unit-1 (Introduction to Cyber Security)', 'Unit 1', 'MCACB103', 'sweedle', 'Computer Science', 3,
+    ('Unit-1 (Introduction to Cyber Security)', 'Unit 1', 'MCACB103', 'sweedle', 'MCA', 3,
      'Imported from the original project database: security policies, procedures, cryptography and compliance.',
      """Cyber security is the practice of protecting systems, networks and data from unauthorised access, damage or disruption. Data security focuses narrowly on securing databases, files and storage systems, while information security protects information in every form, including printed and spoken information. A security policy is an official guideline that states how an organisation protects its IT infrastructure and data. Security procedures are the step-by-step instructions that turn a policy into daily practice and help the organisation stay compliant. Compliance means following the laws, standards and internal rules that apply to handling information. Encryption converts readable data into coded form so only authorised people with the right key can read it. Cryptography is the science behind encryption, digital signatures and secure communication. Authentication verifies who a user is, and authorisation decides what that verified user is allowed to do. A firewall filters network traffic, antivirus software detects malicious programs, and regular updates close known vulnerabilities. Ongoing maintenance matters because threats keep changing, so policies, systems and controls must be reviewed and improved continuously. Backups, strong passwords and multi-factor authentication reduce the damage when an attack succeeds. Security awareness training helps people recognise phishing and social engineering, which target human behaviour rather than technology."""),
 ]
 
 # (branch, semester, day 0=Mon, start, end, subject, kind, room, reminder)
-# Exact periods from the source database; teacher names were not imported.
+# Periods from the source database (teacher names not imported). The
+# Computer Science copy duplicated the MCA Sem 3 timetable, so only its
+# non-duplicate periods are kept, now under MCA (branch removed).
 TIMETABLE = [
-    ('Computer Science', 1, 3, '15:01', '16:01', 'Cyber Security', 'lecture', 'LH-4', 'Keep your assignments ready'),
-    ('Computer Science', 3, 0, '09:00', '10:00', 'PCS', 'lecture', None, None),
-    ('Computer Science', 3, 0, '10:00', '11:00', 'ML', 'lecture', None, None),
-    ('Computer Science', 3, 0, '11:15', '12:15', 'DE', 'lecture', None, None),
-    ('Computer Science', 3, 0, '12:15', '13:15', 'CC', 'lecture', None, None),
-    ('Computer Science', 3, 0, '14:00', '16:00', 'ML LAB', 'lab', None, 'Keep your observation / record book ready'),
-    ('Computer Science', 3, 1, '09:00', '10:00', 'PCS', 'lecture', None, None),
-    ('Computer Science', 3, 1, '10:00', '11:00', 'CC', 'lecture', None, None),
-    ('Computer Science', 3, 1, '11:15', '13:15', 'CN LAB', 'lab', None, 'Keep your observation / record book ready'),
-    ('Computer Science', 3, 1, '14:00', '15:00', 'ML', 'lecture', None, None),
-    ('Computer Science', 3, 1, '15:00', '16:00', 'CN', 'lecture', None, None),
-    ('Computer Science', 3, 2, '09:00', '10:00', 'ML', 'lecture', None, None),
-    ('Computer Science', 3, 2, '10:00', '11:00', 'CC', 'lecture', None, None),
-    ('Computer Science', 3, 2, '12:15', '13:15', 'CN', 'lecture', None, None),
-    ('Computer Science', 3, 2, '16:00', '17:00', 'Cyber Security', 'lecture', 'LH-4', 'Keep your assignments ready'),
-    ('Computer Science', 3, 3, '09:00', '10:00', 'ML', 'lecture', None, None),
-    ('Computer Science', 3, 3, '10:00', '11:00', 'CN', 'lecture', None, None),
-    ('Computer Science', 3, 3, '14:00', '15:00', 'PCS', 'lecture', None, None),
-    ('Computer Science', 3, 3, '15:00', '16:00', 'LIBRARY', 'other', None, None),
-    ('Computer Science', 3, 3, '16:00', '17:00', 'Cyber Security', 'lecture', 'LH-4', 'Keep your assignments ready'),
-    ('Computer Science', 3, 4, '12:15', '13:15', 'CC', 'lecture', None, None),
-    ('Computer Science', 3, 4, '14:00', '15:00', 'PCA', 'lecture', 'LH-4', 'Keep your assignments ready'),
-    ('Computer Science', 3, 4, '16:00', '17:00', 'Project', 'lecture', 'LH-4', None),
-    ('Computer Science', 3, 5, '09:00', '10:00', 'CN', 'lecture', None, None),
-    ('Computer Science', 3, 5, '10:00', '11:00', 'PCS', 'lecture', None, None),
+    ('MCA', 1, 3, '15:01', '16:01', 'Cyber Security', 'lecture', 'LH-4', 'Keep your assignments ready'),
+    ('MCA', 3, 2, '16:00', '17:00', 'Cyber Security', 'lecture', 'LH-4', 'Keep your assignments ready'),
+    ('MCA', 3, 3, '16:00', '17:00', 'Cyber Security', 'lecture', 'LH-4', 'Keep your assignments ready'),
+    ('MCA', 3, 4, '16:00', '17:00', 'Project', 'lecture', 'LH-4', None),
     ('MCA', 3, 0, '09:00', '10:00', 'PCS', 'lecture', None, None),
     ('MCA', 3, 0, '10:00', '11:00', 'ML', 'lecture', None, None),
     ('MCA', 3, 0, '11:15', '12:15', 'DE', 'lecture', None, None),

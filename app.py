@@ -1240,6 +1240,7 @@ def init_db():
         db.create_all()
         ensure_schema()
         catalog.seed_branches()
+        catalog.remove_computer_science_branch()
         
         # Create default admin if not exists
         if not User.query.filter_by(username='admin').first():
@@ -1306,6 +1307,13 @@ def init_db():
         except Exception as exc:
             db.session.rollback()
             print(f'[rich_seed] seeding failed, continuing without it: {exc!r}')
+        # Final sweep: nothing may recreate the removed Computer Science
+        # branch (people/content belong to MCA now).
+        try:
+            catalog.remove_computer_science_branch()
+        except Exception as exc:
+            db.session.rollback()
+            print(f'[branch_migration] failed, continuing: {exc!r}')
         # Periodic Neon snapshots + one soon after boot, so a first snapshot
         # exists even before the next write. If a Neon snapshot existed but
         # restore failed onto a fresh DB, do NOT overwrite it with demo-only

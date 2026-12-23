@@ -95,7 +95,7 @@ def class_of(user):
 
 
 def branch_is(column, branch):
-    """Branch comparison that ignores capitalisation and stray spaces ('Computer Science ' == 'computer science')."""
+    """Branch comparison that ignores capitalisation and stray spaces ('MCA ' == 'mca')."""
     return func.lower(func.trim(column)) == (branch or '').strip().lower()
 
 
@@ -514,7 +514,7 @@ def teacher_alerts_for(user):
             continue
         if TimetableAlert.query.filter_by(user_id=user.id, entry_id=e.id, day=now.date()).first():
             continue
-        # the same period posted for several classes (e.g. MCA + Computer Science) becomes one reminder
+        # the same period posted for several classes (e.g. two classes) becomes one reminder
         key = (e.start_time, e.end_time, (e.subject or '').strip().lower(), e.kind, (e.room or '').strip().lower())
         groups.setdefault(key, []).append((e, mins, running))
 

@@ -33,8 +33,8 @@ BRANCH, SEMESTER = 'MCA', 3
 NEW_FACULTY = [
     ('ananya', 'Dr. Ananya Rao', 'faculty', 'MCA', None),
     ('rohan', 'Prof. Rohan Shetty', 'faculty', 'MCA', None),
-    ('divya', 'Dr. Divya Nair', 'faculty', 'Computer Science', None),
-    ('karthik', 'Prof. Karthik Bhat', 'faculty', 'Computer Science', None),
+    ('divya', 'Dr. Divya Nair', 'faculty', 'MCA', None),
+    ('karthik', 'Prof. Karthik Bhat', 'faculty', 'MCA', None),
     ('meera', 'Dr. Meera Pai', 'faculty', 'MCA', None),
 ]
 NEW_STUDENTS = [
@@ -129,9 +129,9 @@ ASSIGNMENTS = [
 ]
 
 ANNOUNCEMENTS = [
-    ('Hackathon team registrations open for MCA and CS', 'faculty1', True, 'all',
-     'Registrations are open for the inter-college hackathon in Mangaluru. Teams of 3–4 from MCA and '
-     'Computer Science can register with the placement cell by Friday. Problem statements cover campus '
+    ('Hackathon team registrations open for MCA', 'faculty1', True, 'all',
+     'Registrations are open for the inter-college hackathon in Mangaluru. Teams of 3–4 from MCA '
+     'can register with the placement cell by Friday. Problem statements cover campus '
      'automation, health and sustainability.'),
     ('Guest lecture: Careers in Data Analytics', 'ananya', False, 'student',
      'An industry guest lecture on data analytics careers, portfolio building and interview preparation '
@@ -140,7 +140,7 @@ ANNOUNCEMENTS = [
      'Unit tests for Principles of Cybersecurity and Cloud Computing are scheduled next week. Portions: '
      'Units 1–2. Check Important Topics for faculty-marked focus areas.'),
     ('Faculty meeting: internal assessment moderation', 'akshatha', False, 'faculty',
-     'All MCA and CS faculty are requested to attend the internal assessment moderation meeting. Please '
+     'All MCA faculty are requested to attend the internal assessment moderation meeting. Please '
      'bring evaluated answer scripts and mark sheets for verification.'),
     ('New previous papers and important topics added', 'meera', False, 'all',
      'Previous question papers and Important Topics for Software Engineering, Cybersecurity and Cloud '
