@@ -40,6 +40,16 @@
         {% endif %}
     </section>
     <section class="bento-card b-12">
+        <div class="bc-title"><span class="t"><i class="bi bi-diagram-3 t-ico"></i> Branch-wise activity</span></div>
+        {% if branch_data %}
+        <div class="chart-box"><canvas data-cn-chart='{{ {"type":"bar","labels":branch_data|map(attribute="branch")|list,"datasets":[{"label":"Students","data":branch_data|map(attribute="students")|list},{"label":"Faculty","data":branch_data|map(attribute="faculty")|list},{"label":"Notes","data":branch_data|map(attribute="notes")|list},{"label":"Submissions","data":branch_data|map(attribute="submissions")|list},{"label":"Doubts","data":branch_data|map(attribute="doubts")|list}]}|tojson }}'></canvas></div>
+        <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Branch</th><th>Students</th><th>Faculty</th><th>Subjects</th><th>Notes</th><th>Note views</th><th>Submissions</th><th>Doubts</th></tr></thead>
+            <tbody>{% for b in branch_data %}<tr><td class="fw-semibold">{{ b.branch }}</td><td>{{ b.students }}</td><td>{{ b.faculty }}</td><td>{{ b.subjects }}</td><td>{{ b.notes }}</td><td>{{ b.views }}</td><td>{{ b.submissions }}</td><td>{{ b.doubts }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% endif %}
+    </section>
+    <section class="bento-card b-12">
         <div class="bc-title"><span class="t"><i class="bi bi-clock-history t-ico"></i> Recent activity</span></div>
         {% if feed %}
         <ul class="list-unstyled mb-0">

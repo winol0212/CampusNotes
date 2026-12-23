@@ -205,6 +205,18 @@ chmod +x run.sh
 | Student | anjali     | student123   |
 | Student | deepak     | student123   |
 
+**Other branches** (seeded by `branch_seed.py`, same demo passwords — faculty
+`faculty123`, students `student123`, Semesters 1/3/5):
+
+- **Information Technology** — faculty: `itnikhil`, `itshreya`, `itvarun`, `itnisha`;
+  students: `itdev`, `itmaya`, `itkabir`, `itzoya`, `itaditya`, `ittanvi`, `itomkar`, `itsara`, `itnaveen`
+- **Electronics** — faculty: `ecpranav`, `ecsowmya`, `ecvinod`, `ecdeepa`;
+  students: `ecabhi`, `ecgeeta`, `ecrishi`, `ecpooja`, `ecmanoj`, `ecshruti`, `ecakash`, `ecrekha`, `ecsandeep`
+- **Mechanical** — faculty: `mesanjay`, `memadhuri`, `meashok`, `mevidya`;
+  students: `mebalaji`, `mekeerthi`, `menitin`, `meshridhar`, `mepallavi`, `megirish`, `meharsha`, `mepoornima`, `mesatish`
+- **Civil** — faculty: `ceramesh`, `celatha`, `cemahesh`, `cesunita`;
+  students: `ceanil`, `cebhavya`, `cecharan`, `cedhanya`, `ceelias`, `cefarhan`, `cegayathri`, `ceharish`, `ceindu`
+
 On the login page, the Admin / Faculty / Student demo buttons log you in with one tap.
 The last three accounts, two extra subjects (Principles of Cybersecurity, Cloud
 Computing), two notes, the PCA assignment and the real class timetable were imported
@@ -218,10 +230,14 @@ of the public demo starts empty. On top of that, `rich_seed.py` fills the campus
 15 students and 8 faculty, notes/assignments/papers/Important Topics for every subject,
 submissions with grades and feedback, bookmarks, ratings, comments, notifications,
 exam plans, flashcards, quiz history (XP/streaks/leaderboard) and focus-timer history,
-spread over the past few weeks relative to the boot date. The Analytics page (admin and
+spread over the past few weeks relative to the boot date. `branch_seed.py` gives
+Information Technology, Electronics, Mechanical and Civil the same treatment: 4 faculty
+and 9 students (Semesters 1/3/5) per branch, 5 subjects with 2 notes each, assignments
+with graded submissions, announcements, weekly timetables, previous papers, Important
+Topics, doubt threads, exam plans and study activity. The Analytics page (admin and
 faculty) shows campus KPIs, note views/downloads, assignment submissions, subject-wise
-activity, a 14-day activity chart and a recent-activity feed; students see their own
-study stats, streaks and leaderboard.
+and branch-wise activity, a 14-day activity chart and a recent-activity feed; students
+see their own study stats, streaks and leaderboard.
 
 ---
 

@@ -361,7 +361,10 @@ def seed_rich_content(upload_folder):
             db.session.flush()
             notes_by_title[title] = note
     # Every seeded note shows healthy engagement + a recent-ish date.
-    all_notes = sorted(notes_by_title.values(), key=lambda n: n.title)
+    # MCA engagement only: other branches are seeded by branch_seed.py and
+    # must not collect MCA bookmarks/ratings/quiz history.
+    all_notes = sorted((n for n in notes_by_title.values() if n.branch == BRANCH),
+                       key=lambda n: n.title)
     for i, note in enumerate(all_notes):
         note.views = max(note.views or 0, 60 + (i * 37) % 240)
         note.downloads = max(note.downloads or 0, 12 + (i * 13) % 70)
@@ -462,7 +465,8 @@ def seed_rich_content(upload_folder):
         row.created_at = _utc_at(2 + i, 13, 0)
         questions.append(row)
     db.session.flush()
-    all_questions = ImportantQuestion.query.all()
+    all_questions = (ImportantQuestion.query.join(Subject)
+                     .filter(Subject.branch == BRANCH).all())
     for si, stu in enumerate(students):
         for qi, q in enumerate(all_questions):
             if (si + qi) % 3 == 0 and not QuestionPrep.query.filter_by(

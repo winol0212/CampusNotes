@@ -21,6 +21,7 @@ import catalog
 import demo_seed
 import imported_seed
 import rich_seed
+import branch_seed
 import tzutil
 from admin_panel import bp as admin_bp, overview as admin_overview
 from class_schedule import bp as sched_bp, next_class_for, entries_for_class, class_of
@@ -863,7 +864,8 @@ def analytics():
         'ratings': Rating.query.count(),
     }
 
-    # Subject-wise activity: notes + views + submissions per subject.
+    # Subject-wise activity: notes + views + submissions per subject
+    # (top 12 so the chart stays readable as branches grow).
     subject_data = []
     for sub in Subject.query.order_by(Subject.name).all():
         sub_notes = [n for n in Note.query.filter_by(subject_id=sub.id).all()]
@@ -873,6 +875,24 @@ def analytics():
             'notes': len(sub_notes),
             'views': sum(n.views or 0 for n in sub_notes),
             'submissions': sum(a.submissions.count() for a in sub_assignments),
+        })
+    subject_data.sort(key=lambda s: s['views'] + s['submissions'], reverse=True)
+    subject_data = subject_data[:12]
+
+    # Branch-wise activity: every branch's people and work at a glance.
+    branch_data = []
+    for branch in catalog.branch_names():
+        b_notes = Note.query.filter_by(branch=branch).all()
+        b_assignments = Assignment.query.filter_by(branch=branch).all()
+        branch_data.append({
+            'branch': branch,
+            'students': User.query.filter_by(role='student', branch=branch).count(),
+            'faculty': User.query.filter_by(role='faculty', branch=branch).count(),
+            'subjects': Subject.query.filter_by(branch=branch).count(),
+            'notes': len(b_notes),
+            'views': sum(n.views or 0 for n in b_notes),
+            'submissions': sum(a.submissions.count() for a in b_assignments),
+            'doubts': sum(1 for d in doubts if d.note and d.note.branch == branch),
         })
 
     # Activity over the last 14 days (IST calendar days).
@@ -919,6 +939,7 @@ def analytics():
                            total_downloads=total_downloads, note_data=note_data,
                            assignment_stats=assignment_stats, notes_count=len(notes),
                            kpis=kpis, subject_data=subject_data,
+                           branch_data=branch_data,
                            activity_data=activity_data, feed=feed[:10])
 
 # ==================== NOTIFICATIONS ====================
@@ -1307,6 +1328,13 @@ def init_db():
         except Exception as exc:
             db.session.rollback()
             print(f'[rich_seed] seeding failed, continuing without it: {exc!r}')
+        # Same rich treatment for IT, Electronics, Mechanical and Civil:
+        # people, subjects, content in every section, analytics activity.
+        try:
+            branch_seed.seed_branch_content(app.config['UPLOAD_FOLDER'])
+        except Exception as exc:
+            db.session.rollback()
+            print(f'[branch_seed] seeding failed, continuing without it: {exc!r}')
         # Final sweep: nothing may recreate the removed Computer Science
         # branch (people/content belong to MCA now).
         try:
