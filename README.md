@@ -20,6 +20,16 @@ This release is a **front-end redesign** of the existing Flask app. Routes, mode
 
 The pages load Bootstrap, Bootstrap Icons, Chart.js and Google Fonts from CDNs, so an internet connection is needed for the full look.
 
+## Database: SQLite primary, Neon backup
+
+CampusNotes always runs on its local **SQLite** database (`instance/campusnotes.db`) — that is the primary database, exactly as before. **Neon Postgres is only a secondary backup**: a snapshot (blob) of the whole SQLite file, with a timestamp and SHA-256 checksum, is stored in a `campusnotes_sqlite_backups` table in Neon (the last 10 snapshots are kept). This matters on hosts with an ephemeral filesystem (e.g. Render's free tier), where the SQLite file is wiped on redeploy/restart.
+
+- **Disabled by default.** With no backup environment variable set, nothing changes: no Neon connection is ever made and the app behaves exactly as before.
+- **Enable it (Render):** create a free Neon project, copy its connection string, then in Render open this service → **Environment** → **Add Environment Variable** → key `NEON_DATABASE_URL`, value = the Neon connection string (it looks like `postgresql://user:password@host/dbname?sslmode=require`) → **Save Changes** (Render redeploys). `BACKUP_DATABASE_URL` is accepted as an alias. Never commit the connection string to the repo. Until this variable is set on Render, Neon backup is **not** active.
+- **Backup:** after writes, a debounced background snapshot is taken (default 30 s after the last write, `BACKUP_DEBOUNCE_SECONDS`), plus a periodic snapshot (default hourly, `BACKUP_INTERVAL_SECONDS`) and one shortly after boot. Unchanged databases are skipped (checksum match). A backup failure is only logged — it never blocks or fails a request. Manual backup: log in as admin and `POST /admin/backup-now` (status: `GET /admin/backup-status`), or run `python backup.py backup|status|restore`.
+- **Restore:** on boot, *before* tables are created and before demo seeding, if the local SQLite file is missing/empty and a Neon snapshot exists, the latest snapshot is restored (checksum- and integrity-checked first). A local database that already has data is never overwritten. Demo seeding (`demo_seed.py`) then only fills in what is missing, so restored real data is preserved and the one-tap demo logins keep working.
+- **Limitations:** only the SQLite database **rows** are backed up. **Uploaded files are NOT backed up** (`static/uploads/...` — note/assignment/submission files, timetable PDFs), so after a restore on a fresh host, a restored row may point at a file that no longer exists. Snapshots are whole-file and last-write-wins (no per-row sync or conflict merging), and with multiple server workers each may snapshot — identical snapshots are de-duplicated by checksum. The driver is `psycopg[binary]` (psycopg 3: maintained, ships wheels, no build tools needed on Render).
+
 ## What changed
 - **Design system** (`static/css/style.css`): dark-first palette (#10131D / #1E2535 / accent #8B7CFF), light theme toggle, Plus Jakarta Sans + Inter, bento dashboards.
 - **App shell** (`templates/base.html`): collapsible role-aware sidebar (icon-only mode and mobile drawer), top bar with search, Ctrl+K palette, notification bell, theme toggle, avatar menu and breadcrumbs.

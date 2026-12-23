@@ -15,6 +15,7 @@ from models import (db, User, Subject, Note, Assignment, Submission, Rating,
                     Bookmark, Comment, Announcement, Notification,
                     QuizAttempt, QuizAnswer, Doubt, PreviousPaper, FacultySubject)
 import access
+import backup
 import catalog
 import demo_seed
 from admin_panel import bp as admin_bp, overview as admin_overview
@@ -65,6 +66,21 @@ def protect_uploaded_files():
     if p.startswith(('/static/uploads/notes/', '/static/uploads/papers/', '/static/uploads/timetables/')):
         if not access.is_staff(current_user):
             abort(404)
+@app.after_request
+def schedule_neon_backup(response):
+    """SQLite is primary; Neon is a secondary snapshot backup (backup.py).
+    After a successful write, queue a debounced background snapshot.
+    No-op when NEON_DATABASE_URL/BACKUP_DATABASE_URL is not set, and it
+    never blocks or fails the request."""
+    try:
+        if (request.method in ('POST', 'PUT', 'PATCH', 'DELETE')
+                and response.status_code < 400):
+            backup.schedule_backup(app.config['SQLITE_DB_PATH'])
+    except Exception:
+        pass
+    return response
+
+
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 login_manager.login_message_category = 'info'
@@ -1046,6 +1062,26 @@ def set_note_expiry(note_id):
     db.session.commit()
     return redirect(url_for('note_detail', note_id=note.id))
 
+@app.route('/admin/backup-now', methods=['POST'])
+@login_required
+@role_required('admin')
+def admin_backup_now():
+    """Manual Neon snapshot of the SQLite DB (admin only). Also available
+    as a CLI: python backup.py backup"""
+    if not backup.enabled():
+        return jsonify(ok=False, error='NEON_DATABASE_URL is not set; '
+                       'Neon backup is disabled'), 400
+    result = backup.backup_now(app.config['SQLITE_DB_PATH'])
+    return jsonify(result), (200 if result.get('ok') else 502)
+
+
+@app.route('/admin/backup-status')
+@login_required
+@role_required('admin')
+def admin_backup_status():
+    return jsonify(backup.status())
+
+
 # ==================== INIT DB ====================
 
 def ensure_schema():
@@ -1067,6 +1103,13 @@ def init_db():
     os.makedirs(os.path.join(app.config['UPLOAD_FOLDER'], 'assignments'), exist_ok=True)
     os.makedirs(os.path.join(app.config['UPLOAD_FOLDER'], 'submissions'), exist_ok=True)
     
+    # Restore BEFORE create_all/demo_seed: if this host wiped the SQLite
+    # file (fresh/empty/missing) and Neon holds a snapshot, bring the real
+    # data back first. demo_seed below is idempotent/keyed, so it then only
+    # fills in what is missing and never overwrites restored data.
+    # No-op when NEON_DATABASE_URL/BACKUP_DATABASE_URL is not set.
+    restore = backup.restore_if_needed(app.config['SQLITE_DB_PATH'])
+
     with app.app_context():
         db.create_all()
         ensure_schema()
@@ -1123,6 +1166,14 @@ def init_db():
         except Exception as exc:  # never let demo seeding stop the site booting
             db.session.rollback()
             print(f'[demo_seed] seeding failed, continuing without it: {exc!r}')
+        # Periodic Neon snapshots + one soon after boot, so a first snapshot
+        # exists even before the next write. If a Neon snapshot existed but
+        # restore failed onto a fresh DB, do NOT overwrite it with demo-only
+        # data; write-triggered/periodic backups still keep the last 10.
+        backup.start_periodic_backup(app.config['SQLITE_DB_PATH'])
+        if (restore['restored'] or restore['local_state'] == 'nonempty'
+                or not restore['had_snapshot']):
+            backup.schedule_backup(app.config['SQLITE_DB_PATH'], delay=5)
         print("Database initialized with sample data.")
         print("Login credentials:")
         print("  Admin   -> admin / admin123")
