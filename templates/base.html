@@ -19,7 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
     {% block extra_css %}{% endblock %}
 </head>
 {% set ep = request.endpoint or '' %}
@@ -206,7 +206,7 @@
     <div class="panel-pop" id="aiPanel">
         <div class="panel-head">
             <div><strong><i class="bi bi-stars"></i> CampusNotes AI</strong><div class="small opacity-75" id="aiMode">{{ ai_mode_label }}</div></div>
-            <button class="btn-close btn-close-white" id="aiClose" aria-label="Close"></button>
+            <button class="panel-close panel-close-light" id="aiClose" type="button" aria-label="Close AI assistant" title="Close"><i class="bi bi-x-lg"></i></button>
         </div>
         <div class="panel-body">
             <div class="chat-log mb-2" id="aiLog"></div>
@@ -222,8 +222,8 @@
         </div>
     </div>
 
-    <div class="panel-pop" id="timerPanel" style="width:320px">
-        <div class="panel-head alt"><strong><i class="bi bi-stopwatch"></i> Focus timer</strong><small class="text-muted">Today: <span id="timerCount">0</span> 🍅</small></div>
+    <div class="panel-pop" id="timerPanel" style="width:320px" role="dialog" aria-label="Focus timer">
+        <div class="panel-head alt"><strong><i class="bi bi-stopwatch"></i> Focus timer</strong><span class="d-flex align-items-center gap-1"><small class="text-muted">Today: <span id="timerCount">0</span> 🍅</small><button class="panel-close" id="timerClose" type="button" aria-label="Close focus timer" title="Close"><i class="bi bi-x-lg"></i></button></span></div>
         <div class="panel-body">
             <div class="d-flex gap-1 justify-content-center mb-2">
                 <button class="btn btn-sm btn-primary" data-tmode="focus">Focus 25</button>
@@ -312,9 +312,9 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     {% if authed %}<script>window.CN_STUDENT = {{ 'true' if current_user.role == 'student' else 'false' }}; window.CN_FACULTY = {{ 'true' if current_user.role == 'faculty' else 'false' }};</script>{% endif %}
-    <script src="{{ url_for('static', filename='js/main.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}?v=5"></script>
     <script src="{{ url_for('static', filename='js/charts.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='js/ai.js') }}?v=5"></script>
+    <script src="{{ url_for('static', filename='js/ai.js') }}?v=6"></script>
     <script src="{{ url_for('static', filename='js/prep.js') }}?v=3"></script>
     <script src="{{ url_for('static', filename='js/live.js') }}"></script>
     <script src="{{ url_for('static', filename='js/admin.js') }}?v=4"></script>

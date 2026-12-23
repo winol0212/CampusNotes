@@ -215,7 +215,20 @@
             $$('[data-tmode]', panel).forEach(x => x.classList.toggle('btn-outline-primary', x !== b));
             draw();
         }));
-        btn.addEventListener('click', () => { panel.classList.toggle('open'); $('#aiPanel')?.classList.remove('open'); });
+        // Closing the panel never stops a running timer: it keeps counting,
+        // the dock button pulses green, and reopening shows the time left.
+        function closePanel() { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+        btn.setAttribute('aria-expanded', 'false');
+        btn.addEventListener('click', () => {
+            const open = panel.classList.toggle('open');
+            btn.setAttribute('aria-expanded', String(open));
+            if (open) $('#aiPanel')?.classList.remove('open');
+        });
+        $('#timerClose')?.addEventListener('click', closePanel);
+        document.addEventListener('click', e => {
+            if (panel.classList.contains('open') && !e.target.closest('#timerPanel') && !e.target.closest('#timerBtn')) closePanel();
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
         draw();
     }
 
