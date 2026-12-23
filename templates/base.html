@@ -215,7 +215,7 @@
                 <button class="sugg" type="button">Explain what's in my notes</button>
                 <button class="sugg" type="button">Keyboard shortcuts</button>
             </div>
-            <form id="aiForm" class="input-group">
+            <form id="aiChatForm" class="input-group">
                 <input id="aiInput" class="form-control" placeholder="Ask anything…" autocomplete="off" maxlength="500">
                 <button class="btn btn-primary" type="submit" aria-label="Send"><i class="bi bi-send-fill"></i></button>
             </form>
@@ -314,10 +314,10 @@
     {% if authed %}<script>window.CN_STUDENT = {{ 'true' if current_user.role == 'student' else 'false' }}; window.CN_FACULTY = {{ 'true' if current_user.role == 'faculty' else 'false' }};</script>{% endif %}
     <script src="{{ url_for('static', filename='js/main.js') }}?v=4"></script>
     <script src="{{ url_for('static', filename='js/charts.js') }}?v=1"></script>
-    <script src="{{ url_for('static', filename='js/ai.js') }}?v=4"></script>
+    <script src="{{ url_for('static', filename='js/ai.js') }}?v=5"></script>
     <script src="{{ url_for('static', filename='js/prep.js') }}?v=3"></script>
     <script src="{{ url_for('static', filename='js/live.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/admin.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}?v=4"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

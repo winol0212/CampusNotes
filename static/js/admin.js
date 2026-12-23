@@ -149,7 +149,7 @@
     });
 
     // Save in the background (same way Test works) so the real result or error is always shown
-    $('#aiForm').addEventListener('submit', async e => {
+    $('#aiSettingsForm').addEventListener('submit', async e => {
         e.preventDefault();
         const out = $('#testResult'), btn = e.submitter || e.target.querySelector('button:not([type=button])');
         if (btn) btn.disabled = true;

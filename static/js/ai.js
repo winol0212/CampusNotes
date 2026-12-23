@@ -19,7 +19,10 @@
     }
 
     const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-        .then(r => r.json().then(d => ({ ok: r.ok, d })));
+        .then(async r => {
+            let d; try { d = await r.json(); } catch (_) { d = { error: r.status === 401 || r.redirected ? 'Your session expired. Please log in again, then resend your message.' : `Server error (${r.status}). Please try again.` }; }
+            return { ok: r.ok && !d.error, d };
+        });
 
     // ---------------- Flashcards ----------------
     function renderFlashcards(el, cards) {
@@ -126,9 +129,9 @@
                 let html = md(ok ? d.answer : (d.error || 'Something went wrong.'));
                 if (d.sources && d.sources.length) html += '<div class="mt-2 small">Sources: ' + d.sources.map(s => `<a href="/notes/${s.id}">${esc(s.title)}</a>`).join(' · ') + '</div>';
                 t.innerHTML = html;
-                history.push({ role: 'user', content: text }, { role: 'assistant', content: d.answer || '' });
+                if (ok) history.push({ role: 'user', content: text }, { role: 'assistant', content: d.answer || '' });
                 if (cfg.onMode && d.mode) cfg.onMode(d.mode);
-            } catch (_) { t.textContent = 'Network error. Please try again.'; }
+            } catch (_) { t.textContent = '⚠️ Could not reach the server. Your message is above — check your connection and send it again.'; }
             log.scrollTop = log.scrollHeight;
         }
         form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
@@ -144,7 +147,7 @@
         const btn = $('#aiBtn');
         btn.addEventListener('click', () => { panel.classList.toggle('open'); $('#timerPanel')?.classList.remove('open'); if (panel.classList.contains('open')) $('#aiInput').focus(); });
         $('#aiClose').addEventListener('click', () => panel.classList.remove('open'));
-        chat({ log: $('#aiLog'), form: $('#aiForm'), input: $('#aiInput'), url: '/api/assistant', chips: $$('.sugg', panel),
+        chat({ log: $('#aiLog'), form: $('#aiChatForm'), input: $('#aiInput'), url: '/api/assistant', chips: $$('.sugg', panel),
                greeting: 'Hi! 👋 I can search your notes, explain concepts and help you use CampusNotes. What do you need?',
                onMode: m => { const b = $('#aiMode'); if (b) b.textContent = m; } });
     }

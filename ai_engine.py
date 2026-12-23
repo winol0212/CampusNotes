@@ -359,6 +359,10 @@ def campus_assistant(question, notes, history=None):
                 "sources": [], "mode": mode_label()}
 
     q_low = question.lower()
+    if re.fullmatch(r"(hi+|hello|hey+|namaste|good (morning|afternoon|evening))[\s!.]*", q_low):
+        return {"answer": "Hi! 👋 I'm CampusNotes AI. Ask me about your notes, assignments, "
+                          "timetable or exam prep — for example, \"Explain normalisation from my notes\".",
+                "sources": [], "mode": mode_label()}
     q_tokens = set(tokens(question))
 
     scored = []
