@@ -200,7 +200,8 @@ html[data-sb="collapsed"] .app-main { margin-left: var(--sb-w-collapsed); }
 .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .brand-name { font-family: var(--font-display); font-weight: 800; font-size: 1.08rem; letter-spacing: -.03em; color: var(--text); white-space: nowrap; }
 .brand-name span { color: var(--accent-text); }
-.sb-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: .9rem .7rem 1rem; }
+.sb-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: .9rem .7rem 1rem; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html.cn-scroll-locked { overscroll-behavior: none; }
 .sb-group { margin-bottom: 1.1rem; }
 .sb-label { font-size: .66rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); padding: 0 .65rem .4rem; white-space: nowrap; }
 .sb-link {
@@ -863,7 +864,9 @@ html[data-focus] .app-content { max-width: 1100px; }
 .txt-reader { margin: 0; padding: 1.1rem 1.2rem; max-height: 62vh; overflow-y: auto; overscroll-behavior: contain;
     white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-body); font-size: .92rem;
     line-height: 1.65; color: var(--text); background: var(--card); }
-.panel-pop { max-height: calc(100dvh - 7.5rem); overflow-y: auto; }
+.panel-pop { max-height: calc(100dvh - 7.5rem); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.cmdk-list, .chat-log { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sb-backdrop, .cmdk-backdrop { overscroll-behavior: none; touch-action: none; }
 @media (max-width: 991.98px) {
     /* 40px+ touch targets on phone AND tablet (was phone-only) */
     .btn, .form-control, .form-select { min-height: 42px; }

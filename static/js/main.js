@@ -22,12 +22,51 @@
         }
     });
 
+    // ---------- Body scroll lock (drawer / panels / palette) ----------
+    // position:fixed technique: the only reliable way to stop the page
+    // behind an overlay from scrolling on iOS Safari. Scroll position is
+    // saved on lock and restored exactly on unlock. Ref-counted so nested
+    // overlays (e.g. palette over drawer) don't unlock early.
+    let lockCount = 0, savedScrollY = 0;
+    function lockScroll() {
+        if (lockCount++ > 0) return;
+        savedScrollY = window.scrollY || window.pageYOffset || 0;
+        const b = document.body.style;
+        b.position = 'fixed'; b.top = (-savedScrollY) + 'px';
+        b.left = '0'; b.right = '0'; b.width = '100%'; b.overflow = 'hidden';
+        root.classList.add('cn-scroll-locked');
+    }
+    function unlockScroll() {
+        if (lockCount === 0 || --lockCount > 0) return;
+        const b = document.body.style;
+        b.position = ''; b.top = ''; b.left = ''; b.right = ''; b.width = ''; b.overflow = '';
+        root.classList.remove('cn-scroll-locked');
+        window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' });
+    }
+    window.cnLockScroll = lockScroll; window.cnUnlockScroll = unlockScroll;
+    // Floating panels (AI / timer) share one lock slot: opening either locks
+    // on mobile, closing either unlocks, switching between them stays locked.
+    let panelLocked = false;
+    window.cnPanelLock = function (open) {
+        const want = !!open && window.matchMedia('(max-width: 991.98px)').matches;
+        if (want && !panelLocked) { panelLocked = true; lockScroll(); }
+        else if (!want && panelLocked) { panelLocked = false; unlockScroll(); }
+    };
+
     // ---------- Sidebar: collapse (desktop) / drawer (mobile) ----------
     const mobile = () => window.matchMedia('(max-width: 991.98px)').matches;
-    function closeDrawer() { root.removeAttribute('data-sb-open'); }
+    let drawerLocked = false;
+    function openDrawer() {
+        root.setAttribute('data-sb-open', '1');
+        if (!drawerLocked) { drawerLocked = true; lockScroll(); }
+    }
+    function closeDrawer() {
+        root.removeAttribute('data-sb-open');
+        if (drawerLocked) { drawerLocked = false; unlockScroll(); }
+    }
     document.addEventListener('click', e => {
         if (e.target.closest('#sbToggle')) {
-            if (mobile()) { root.hasAttribute('data-sb-open') ? closeDrawer() : root.setAttribute('data-sb-open', '1'); return; }
+            if (mobile()) { root.hasAttribute('data-sb-open') ? closeDrawer() : openDrawer(); return; }
             const c = root.getAttribute('data-sb') === 'collapsed';
             c ? root.removeAttribute('data-sb') : root.setAttribute('data-sb', 'collapsed');
             try { localStorage.setItem('cn-sb', c ? 'expanded' : 'collapsed'); } catch (_) {}
@@ -36,7 +75,7 @@
         if (e.target.closest('#sbBackdrop') || (mobile() && e.target.closest('.sb-link'))) closeDrawer();
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
-    window.addEventListener('resize', () => { if (!mobile()) closeDrawer(); });
+    window.addEventListener('resize', () => { if (!mobile()) { closeDrawer(); window.cnPanelLock(false); } });
 
     document.addEventListener('DOMContentLoaded', function () {
         // Auto-dismiss alerts
@@ -130,8 +169,8 @@
         let items = [], sel = 0, timer;
         const pages = JSON.parse(bd.dataset.pages || '[]');
 
-        function open() { bd.classList.add('open'); input.value = ''; render(''); setTimeout(() => input.focus(), 20); }
-        function close() { bd.classList.remove('open'); }
+        function open() { if (!bd.classList.contains('open')) lockScroll(); bd.classList.add('open'); input.value = ''; render(''); setTimeout(() => input.focus(), 20); }
+        function close() { if (bd.classList.contains('open')) unlockScroll(); bd.classList.remove('open'); }
         function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
         function paint() {
@@ -217,12 +256,13 @@
         }));
         // Closing the panel never stops a running timer: it keeps counting,
         // the dock button pulses green, and reopening shows the time left.
-        function closePanel() { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+        function closePanel() { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); window.cnPanelLock(false); }
         btn.setAttribute('aria-expanded', 'false');
         btn.addEventListener('click', () => {
             const open = panel.classList.toggle('open');
             btn.setAttribute('aria-expanded', String(open));
             if (open) $('#aiPanel')?.classList.remove('open');
+            window.cnPanelLock(open);
         });
         $('#timerClose')?.addEventListener('click', closePanel);
         document.addEventListener('click', e => {

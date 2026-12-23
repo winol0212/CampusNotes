@@ -145,12 +145,13 @@
     function initAssistant() {
         const panel = $('#aiPanel'); if (!panel) return;
         const btn = $('#aiBtn');
-        function closePanel() { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+        function closePanel() { panel.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); window.cnPanelLock && window.cnPanelLock(false); }
         btn.setAttribute('aria-expanded', 'false');
         btn.addEventListener('click', () => {
             const open = panel.classList.toggle('open');
             btn.setAttribute('aria-expanded', String(open));
             if (open) { $('#timerPanel')?.classList.remove('open'); $('#aiInput').focus(); }
+            window.cnPanelLock && window.cnPanelLock(open);
         });
         $('#aiClose').addEventListener('click', closePanel);
         document.addEventListener('click', e => {
