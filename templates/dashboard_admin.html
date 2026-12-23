@@ -39,15 +39,15 @@
         {% if no_faculty %}<a class="attn" href="{{ url_for('admin.subjects') }}"><span class="attn-n">{{ no_faculty|length }}</span><span class="flex-grow-1 min-w-0"><strong>subject{{ '' if no_faculty|length == 1 else 's' }} with no faculty</strong><small class="d-block text-muted text-truncate">{{ no_faculty[:3]|map(attribute='name')|join(', ') }}{{ '…' if no_faculty|length > 3 }}</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
         {% if idle_faculty %}<a class="attn" href="{{ url_for('admin.faculty') }}"><span class="attn-n">{{ idle_faculty|length }}</span><span class="flex-grow-1 min-w-0"><strong>faculty with no subjects</strong><small class="d-block text-muted text-truncate">{{ idle_faculty[:3]|map(attribute='full_name')|join(', ') }}{{ '…' if idle_faculty|length > 3 }}</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
         {% if inactive %}<a class="attn" href="{{ url_for('admin.faculty') }}"><span class="attn-n">{{ inactive }}</span><span class="flex-grow-1"><strong>deactivated account{{ '' if inactive == 1 else 's' }}</strong><small class="d-block text-muted">They cannot log in</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
-        {% if expired_notes %}<a class="attn" href="{{ url_for('notes_list') }}"><span class="attn-n">{{ expired_notes }}</span><span class="flex-grow-1"><strong>expired note{{ '' if expired_notes == 1 else 's' }}</strong><small class="d-block text-muted">Hidden from students</small></span><i class="bi bi-chevron-right"></i></a>{% endif %}
+        {% if expired_notes %}<div class="attn"><span class="attn-n">{{ expired_notes }}</span><span class="flex-grow-1"><strong>expired note{{ '' if expired_notes == 1 else 's' }}</strong><small class="d-block text-muted">Hidden from students</small></span></div>{% endif %}
         {% if not any %}<div class="empty-state py-3"><div class="es-ico" style="background:var(--success-soft);color:var(--success)"><i class="bi bi-check2-circle"></i></div><h5>All clear</h5><p>Nothing needs your attention.</p></div>{% endif %}
     </section>
 
     <section class="bento-card b-4">
         <div class="bc-title"><span class="t"><i class="bi bi-activity t-ico"></i> System activity</span></div>
         {% for a in activity %}
-        <a class="activity text-decoration-none text-body" href="{{ a.url }}"><span class="a-ico"><i class="bi {{ a.icon }}"></i></span>
-            <span class="min-w-0"><span class="d-block small">{{ a.text }}</span><span class="small text-muted">{{ a.when|localdt('%d %b, %I:%M %p') if a.when }}</span></span></a>
+        {% if a.url %}<a class="activity text-decoration-none text-body" href="{{ a.url }}">{% else %}<div class="activity">{% endif %}<span class="a-ico"><i class="bi {{ a.icon }}"></i></span>
+            <span class="min-w-0"><span class="d-block small">{{ a.text }}</span><span class="small text-muted">{{ a.when|localdt('%d %b, %I:%M %p') if a.when }}</span></span>{% if a.url %}</a>{% else %}</div>{% endif %}
         {% else %}<p class="small text-muted mb-0">No activity yet.</p>{% endfor %}
     </section>
 
@@ -61,10 +61,10 @@
     </section>
 
     <section class="bento-card b-4">
-        <div class="bc-title"><span class="t"><i class="bi bi-journal-text t-ico"></i> Recent notes</span><a href="{{ url_for('notes_list') }}" class="bc-link">All <i class="bi bi-arrow-right"></i></a></div>
+        <div class="bc-title"><span class="t"><i class="bi bi-journal-text t-ico"></i> Recent notes</span></div>
         {% for n in recent_notes %}
-        <a href="{{ url_for('note_detail', note_id=n.id) }}" class="row-item"><span class="ftype {{ n.file_type }}"><i class="bi bi-file-earmark-text"></i></span>
-            <span class="ri-main"><span class="ri-title d-block">{{ n.title }}</span><span class="ri-sub">{{ n.subject.name if n.subject else 'Uncategorised' }} · {{ n.uploader.full_name if n.uploader else '—' }}</span></span></a>
+        <div class="row-item"><span class="ftype {{ n.file_type }}"><i class="bi bi-file-earmark-text"></i></span>
+            <span class="ri-main"><span class="ri-title d-block">{{ n.title }}</span><span class="ri-sub">{{ n.subject.name if n.subject else 'Uncategorised' }} · {{ n.uploader.full_name if n.uploader else '—' }}</span></span></div>
         {% else %}<p class="small text-muted mb-0">No notes yet.</p>{% endfor %}
     </section>
 

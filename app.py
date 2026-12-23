@@ -113,6 +113,18 @@ def role_required(*roles):
         return decorated_function
     return decorator
 
+def admin_excluded(f):
+    """Notes Library / Upload Notes / Assignments are for students and faculty;
+    the admin manages people, subjects, branches and AI settings instead."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if current_user.is_authenticated and current_user.role == 'admin':
+            flash('Notes and assignments are managed by faculty. '
+                  'Use the Admin Control Centre for people, subjects and branches.', 'info')
+            return redirect(url_for('dashboard'))
+        return f(*args, **kwargs)
+    return decorated_function
+
 def create_notification(user_id, title, message, link=None):
     notif = Notification(user_id=user_id, title=title, message=message, link=link)
     db.session.add(notif)
@@ -242,13 +254,13 @@ def dashboard():
         activity = []
         for n in Note.query.order_by(Note.created_at.desc()).limit(5).all():
             activity.append({'when': n.created_at, 'icon': 'bi-cloud-arrow-up', 'text': f'{n.uploader.full_name if n.uploader else "Someone"} uploaded "{n.title}"',
-                             'url': url_for('note_detail', note_id=n.id)})
+                             'url': None})
         for u in User.query.filter_by(role='student').order_by(User.created_at.desc()).limit(4).all():
             activity.append({'when': u.created_at, 'icon': 'bi-person-plus', 'text': f'{u.full_name} joined as a student', 'url': url_for('admin.students')})
         for a in Announcement.query.order_by(Announcement.created_at.desc()).limit(3).all():
             activity.append({'when': a.created_at, 'icon': 'bi-megaphone', 'text': f'Announcement: {a.title}', 'url': url_for('announcements_list')})
         for a in Assignment.query.order_by(Assignment.created_at.desc()).limit(3).all():
-            activity.append({'when': a.created_at, 'icon': 'bi-clipboard2-check', 'text': f'Assignment created: {a.title}', 'url': url_for('assignment_detail', assignment_id=a.id)})
+            activity.append({'when': a.created_at, 'icon': 'bi-clipboard2-check', 'text': f'Assignment created: {a.title}', 'url': None})
         activity.sort(key=lambda x: x['when'] or datetime.min, reverse=True)
         return render_template('dashboard_admin.html', activity=activity[:8], ai_on=ai_engine.llm_available(),
                                **admin_overview())
@@ -326,6 +338,7 @@ def dashboard():
 
 @app.route('/notes')
 @login_required
+@admin_excluded
 def notes_list():
     q = request.args.get('q', '')
     branch = request.args.get('branch', '')
@@ -361,7 +374,8 @@ def notes_list():
 
 @app.route('/notes/upload', methods=['GET', 'POST'])
 @login_required
-@role_required('faculty', 'admin')
+@admin_excluded
+@role_required('faculty')
 def upload_note():
     subjects = access.visible_subjects(current_user).order_by(Subject.name).all()
     if request.method == 'POST':
@@ -428,6 +442,7 @@ def upload_note():
 
 @app.route('/notes/<int:note_id>')
 @login_required
+@admin_excluded
 def note_detail(note_id):
     note = get_note(note_id)
     note.views += 1
@@ -537,6 +552,7 @@ def my_bookmarks():
 
 @app.route('/assignments')
 @login_required
+@admin_excluded
 def assignments_list():
     if current_user.role == 'faculty' or current_user.role == 'admin':
         if current_user.role == 'admin':
@@ -558,7 +574,8 @@ def assignments_list():
 
 @app.route('/assignments/create', methods=['GET', 'POST'])
 @login_required
-@role_required('faculty', 'admin')
+@admin_excluded
+@role_required('faculty')
 def create_assignment():
     subjects = access.visible_subjects(current_user).order_by(Subject.name).all()
     if request.method == 'POST':
@@ -617,6 +634,7 @@ def create_assignment():
 
 @app.route('/assignments/<int:assignment_id>')
 @login_required
+@admin_excluded
 def assignment_detail(assignment_id):
     assignment = db.session.get(Assignment, assignment_id) or abort(404)
     submission = None
@@ -1008,6 +1026,8 @@ def api_search():
         return jsonify({'results': []})
     like = f'%{q}%'
     results = []
+    if current_user.role == 'admin':
+        return jsonify({'results': results})  # notes/assignments are faculty/student areas
     note_q = access.visible(Note.query.outerjoin(Subject).filter(Note.is_approved == True, or_(
         Note.title.ilike(like), Note.description.ilike(like), Subject.name.ilike(like))), current_user)
     for n in note_q.limit(6):

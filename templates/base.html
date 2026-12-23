@@ -56,9 +56,9 @@
             <div class="sb-group">
                 <div class="sb-label">Workspace</div>
                 {{ sb(url_for('dashboard'), 'bi-grid-1x2', 'Dashboard', ep == 'dashboard') }}
-                {{ sb(url_for('notes_list'), 'bi-journal-text', 'Notes Library', ep in ['notes_list','note_detail']) }}
-                {% if role in ['faculty', 'admin'] %}{{ sb(url_for('upload_note'), 'bi-cloud-arrow-up', 'Upload Notes', ep == 'upload_note') }}{% endif %}
-                {{ sb(url_for('assignments_list'), 'bi-clipboard2-check', 'Assignments', ep in ['assignments_list','assignment_detail','create_assignment']) }}
+                {% if role != 'admin' %}{{ sb(url_for('notes_list'), 'bi-journal-text', 'Notes Library', ep in ['notes_list','note_detail']) }}
+                {% if role == 'faculty' %}{{ sb(url_for('upload_note'), 'bi-cloud-arrow-up', 'Upload Notes', ep == 'upload_note') }}{% endif %}
+                {{ sb(url_for('assignments_list'), 'bi-clipboard2-check', 'Assignments', ep in ['assignments_list','assignment_detail','create_assignment']) }}{% endif %}
                 {{ sb(url_for('announcements_list'), 'bi-megaphone', 'Announcements', ep in ['announcements_list','create_announcement']) }}
                 {{ sb(url_for('sched.view'), 'bi-calendar3-week', 'Timetable', ep.startswith('sched.')) }}
                 {% if role == 'student' %}{{ sb(url_for('my_bookmarks'), 'bi-bookmark', 'Bookmarks', ep == 'my_bookmarks') }}{% endif %}
@@ -134,7 +134,7 @@
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="bi bi-person"></i> Profile</a></li>
                         <li><a class="dropdown-item" href="{{ url_for('edit_profile') }}"><i class="bi bi-gear"></i> Settings</a></li>
-                        <li><a class="dropdown-item" href="{{ url_for('my_bookmarks') }}"><i class="bi bi-bookmark"></i> Bookmarks</a></li>
+                        {% if role != 'admin' %}<li><a class="dropdown-item" href="{{ url_for('my_bookmarks') }}"><i class="bi bi-bookmark"></i> Bookmarks</a></li>{% endif %}
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right text-danger"></i> Logout</a></li>
                     </ul>
@@ -165,12 +165,12 @@
     <!-- Command palette -->
     <div class="cmdk-backdrop" id="cmdk" data-pages='[
         {"title":"Dashboard","url":"{{ url_for('dashboard') }}","icon":"bi-grid-1x2","sub":"Overview"},
-        {"title":"Notes Library","url":"{{ url_for('notes_list') }}","icon":"bi-journal-text","sub":"All study material"},
+        {% if role != 'admin' %}{"title":"Notes Library","url":"{{ url_for('notes_list') }}","icon":"bi-journal-text","sub":"All study material"},{% endif %}
         {"title":"AI Study Studio","url":"{{ url_for('ai_tools') }}","icon":"bi-stars","sub":"Summaries, flashcards, quizzes"},
-        {"title":"Assignments","url":"{{ url_for('assignments_list') }}","icon":"bi-clipboard2-check","sub":"Deadlines & submissions"},
+        {% if role != 'admin' %}{"title":"Assignments","url":"{{ url_for('assignments_list') }}","icon":"bi-clipboard2-check","sub":"Deadlines & submissions"},{% endif %}
         {"title":"Announcements","url":"{{ url_for('announcements_list') }}","icon":"bi-megaphone","sub":"Latest news"},
         {"title":"Class timetable","url":"{{ url_for('sched.view') }}","icon":"bi-calendar3-week","sub":"Weekly classes & labs"},
-        {"title":"Bookmarks","url":"{{ url_for('my_bookmarks') }}","icon":"bi-bookmark","sub":"Saved notes"},
+        {% if role != 'admin' %}{"title":"Bookmarks","url":"{{ url_for('my_bookmarks') }}","icon":"bi-bookmark","sub":"Saved notes"},{% endif %}
         {"title":"Notifications","url":"{{ url_for('notifications') }}","icon":"bi-bell","sub":"Your alerts"},
         {"title":"Profile","url":"{{ url_for('profile') }}","icon":"bi-person","sub":"Your account"},
         {"title":"Previous papers","url":"{{ url_for('prep.papers') }}","icon":"bi-file-earmark-text","sub":"Question papers & repeated questions"},
@@ -186,9 +186,9 @@
         {"title":"Mock test","url":"{{ url_for('prep.mock_test') }}","icon":"bi-stopwatch","sub":"Timed practice exam"},
         {"title":"Focus Areas","url":"{{ url_for('prep.weak_topics_page') }}","icon":"bi-bullseye","sub":"What to revise next"},
         {"title":"Study stats","url":"{{ url_for('prep.stats') }}","icon":"bi-graph-up","sub":"Hours, streak, heat-map"}{% endif %}
-        {% if role in ['faculty','admin'] %},{"title":"Upload a note","url":"{{ url_for('upload_note') }}","icon":"bi-cloud-arrow-up","sub":"Share material"},
-        {"title":"Create assignment","url":"{{ url_for('create_assignment') }}","icon":"bi-plus-square","sub":"New task for students"},
-        {"title":"Analytics","url":"{{ url_for('analytics') }}","icon":"bi-bar-chart-line","sub":"Views, downloads, submissions"}{% endif %}
+        {% if role == 'faculty' %},{"title":"Upload a note","url":"{{ url_for('upload_note') }}","icon":"bi-cloud-arrow-up","sub":"Share material"},
+        {"title":"Create assignment","url":"{{ url_for('create_assignment') }}","icon":"bi-plus-square","sub":"New task for students"}{% endif %}
+        {% if role in ['faculty','admin'] %},{"title":"Analytics","url":"{{ url_for('analytics') }}","icon":"bi-bar-chart-line","sub":"Views, downloads, submissions"}{% endif %}
     ]'>
         <div class="cmdk" role="dialog" aria-label="Search">
             <div class="cmdk-top"><i class="bi bi-search"></i><input id="cmdkInput" type="text" placeholder="Search notes, assignments or jump to a page…" autocomplete="off"><span class="kbd">Esc</span></div>

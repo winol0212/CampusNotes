@@ -10,8 +10,10 @@
     <div class="d-flex flex-wrap justify-content-center gap-2">
         <a class="btn btn-primary" href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('index') }}">
             <i class="bi bi-house-door"></i> {{ 'Go to dashboard' if current_user.is_authenticated else 'Go to home' }}</a>
-        {% if current_user.is_authenticated %}
+        {% if current_user.is_authenticated and current_user.role != 'admin' %}
         <a class="btn btn-outline-primary" href="{{ url_for('notes_list') }}"><i class="bi bi-journal-text"></i> Browse notes</a>
+        {% elif current_user.is_authenticated %}
+        <a class="btn btn-outline-primary" href="{{ url_for('admin.faculty') }}"><i class="bi bi-person-badge"></i> Manage faculty</a>
         {% else %}
         <a class="btn btn-outline-primary" href="{{ url_for('login') }}"><i class="bi bi-box-arrow-in-right"></i> Log in</a>
         {% endif %}

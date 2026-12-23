@@ -4,7 +4,7 @@
 
 {% block content %}
 {% call page_head('Assignments', 'Deadlines, submissions and grades in one place.' if current_user.role == 'student' else 'Assignments you have created and their submission status.', 'bi-clipboard2-check') %}
-    {% if current_user.role in ['faculty', 'admin'] %}<a href="{{ url_for('create_assignment') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create assignment</a>{% endif %}
+    {% if current_user.role == 'faculty' %}<a href="{{ url_for('create_assignment') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create assignment</a>{% endif %}
 {% endcall %}
 
 {% if assignments %}
@@ -41,6 +41,6 @@
 </div>
 {% else %}
 <div class="card"><div class="card-body">{% call empty_state('bi-clipboard2', 'No assignments yet', 'When an assignment is posted for your class it will show up here.') %}
-    {% if current_user.role in ['faculty','admin'] %}<a href="{{ url_for('create_assignment') }}" class="btn btn-primary btn-sm">Create assignment</a>{% endif %}{% endcall %}</div></div>
+    {% if current_user.role == 'faculty' %}<a href="{{ url_for('create_assignment') }}" class="btn btn-primary btn-sm">Create assignment</a>{% endif %}{% endcall %}</div></div>
 {% endif %}
 {% endblock %}

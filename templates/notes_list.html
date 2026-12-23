@@ -4,7 +4,7 @@
 
 {% block content %}
 {% call page_head('Notes Library', 'Browse, search and study material shared by your faculty.', 'bi-journal-text') %}
-    {% if current_user.role in ['faculty', 'admin'] %}<a href="{{ url_for('upload_note') }}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Upload notes</a>{% endif %}
+    {% if current_user.role == 'faculty' %}<a href="{{ url_for('upload_note') }}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Upload notes</a>{% endif %}
 {% endcall %}
 
 <!-- Filters (server-side; same query parameters as before) -->
@@ -67,7 +67,7 @@
                 <span class="badge file-badge bg-secondary">{{ note.file_type|upper }}</span>
                 {% if note.semester %}<span class="badge bg-light">Sem {{ note.semester }}</span>{% endif %}
                 {% if note.branch %}<span class="badge bg-light">{{ note.branch }}</span>{% endif %}
-                {% if ex.state != 'none' %}<span class="badge exp-badge state-{{ ex.state }}" {% if ex.ms %}data-expires-ms="{{ ex.ms }}" data-hide-on-expiry="{{ 0 if current_user.role in ['faculty','admin'] else 1 }}"{% endif %} title="Students can see this note only until {{ note.expires_at|walldt('%d %b %Y, %I:%M %p') }}"><i class="bi bi-hourglass-split"></i> <span class="expiry-text">{{ ex.text }}</span></span>{% endif %}
+                {% if ex.state != 'none' %}<span class="badge exp-badge state-{{ ex.state }}" {% if ex.ms %}data-expires-ms="{{ ex.ms }}" data-hide-on-expiry="{{ 0 if current_user.role == 'faculty' else 1 }}"{% endif %} title="Students can see this note only until {{ note.expires_at|walldt('%d %b %Y, %I:%M %p') }}"><i class="bi bi-hourglass-split"></i> <span class="expiry-text">{{ ex.text }}</span></span>{% endif %}
             </div>
             <div class="nc-meta">
                 <span><i class="bi bi-person"></i> {{ note.uploader.full_name if note.uploader else 'Unknown' }}</span>
