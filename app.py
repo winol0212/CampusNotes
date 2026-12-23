@@ -22,6 +22,7 @@ import demo_seed
 import imported_seed
 import rich_seed
 import branch_seed
+import pdf_gen
 import tzutil
 from admin_panel import bp as admin_bp, overview as admin_overview
 from class_schedule import bp as sched_bp, next_class_for, entries_for_class, class_of
@@ -487,27 +488,38 @@ def note_detail(note_id):
                            doubts=Doubt.query.filter_by(note_id=note.id).order_by(Doubt.created_at.desc()).all(),
                            ai_mode=ai_engine.mode_label())
 
+def _note_pdf_response(note, as_attachment):
+    """Generated 12-page PDF for a note; falls back to the original file."""
+    try:
+        data = pdf_gen.note_pdf(note)
+    except Exception:
+        app.logger.exception('Note PDF generation failed for note %s', note.id)
+        return send_from_directory(
+            os.path.join(app.config['UPLOAD_FOLDER'], 'notes'),
+            note.filename, as_attachment=as_attachment)
+    disposition = 'attachment' if as_attachment else 'inline'
+    fname = secure_filename(note.title) or f'note-{note.id}'
+    return Response(data, mimetype='application/pdf', headers={
+        'Content-Disposition': f'{disposition}; filename="{fname}.pdf"'})
+
+
 @app.route('/notes/<int:note_id>/download')
 @login_required
+@admin_excluded
 def download_note(note_id):
     note = get_note(note_id)
     note.downloads += 1
     db.session.commit()
-    return send_from_directory(
-        os.path.join(app.config['UPLOAD_FOLDER'], 'notes'),
-        note.filename, as_attachment=True
-    )
+    return _note_pdf_response(note, as_attachment=True)
 
 @app.route('/notes/<int:note_id>/view')
 @login_required
+@admin_excluded
 def view_note_file(note_id):
-    """Inline file stream used by the in-page PDF reader (same permission check as download;
-    does not change the download counter)."""
+    """Inline generated PDF used by the in-page reader (same permission check
+    as download; does not change the download counter)."""
     note = get_note(note_id)
-    return send_from_directory(
-        os.path.join(app.config['UPLOAD_FOLDER'], 'notes'),
-        note.filename, as_attachment=False
-    )
+    return _note_pdf_response(note, as_attachment=False)
 
 @app.route('/notes/<int:note_id>/rate', methods=['POST'])
 @login_required
@@ -736,6 +748,26 @@ def grade_submission(sub_id):
         flash('Invalid marks value.', 'danger')
     
     return redirect(url_for('assignment_detail', assignment_id=submission.assignment_id))
+
+@app.route('/assignments/<int:assignment_id>/attachment.pdf')
+@login_required
+@admin_excluded
+def download_assignment_pdf(assignment_id):
+    """Generated 10-page assignment brief PDF (brief, tasks, rubric, checklist)."""
+    assignment = db.session.get(Assignment, assignment_id) or abort(404)
+    try:
+        data = pdf_gen.assignment_pdf(assignment)
+    except Exception:
+        app.logger.exception('Assignment PDF generation failed for %s', assignment_id)
+        if assignment.attachment:
+            return send_from_directory(
+                os.path.join(app.config['UPLOAD_FOLDER'], 'assignments'),
+                assignment.attachment, as_attachment=True)
+        abort(500)
+    fname = secure_filename(assignment.title) or f'assignment-{assignment.id}'
+    return Response(data, mimetype='application/pdf', headers={
+        'Content-Disposition': f'attachment; filename="{fname}.pdf"'})
+
 
 @app.route('/download/submission/<int:sub_id>')
 @login_required

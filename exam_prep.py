@@ -20,6 +20,7 @@ from werkzeug.utils import secure_filename
 import access
 import ai_engine
 import catalog
+import pdf_gen
 import planner
 import tzutil
 from models import (db, User, Subject, Note, Notification, ExamSubject, SyllabusItem, PlanSettings,
@@ -703,11 +704,27 @@ def upload_paper():
 @bp.route('/papers/<int:pid>/download')
 @admin_excluded
 def download_paper(pid):
+    """Generated 12-page practice-paper PDF in previous-paper style, built
+    from the subject's important topics and note topics.  Falls back to the
+    original uploaded file if generation ever fails."""
     p = db.session.get(PreviousPaper, pid) or abort(404)
     p.downloads = (p.downloads or 0) + 1
     db.session.commit()
-    return send_from_directory(os.path.join(current_app.config['UPLOAD_FOLDER'], 'papers'), p.filename,
-                               as_attachment=True, download_name=f"{secure_filename(p.title)}.{p.file_type}")
+    topics = [q.question for q in ImportantQuestion.query
+              .filter_by(subject_id=p.subject_id).limit(8).all()]
+    if len(topics) < 8:
+        for note in Note.query.filter_by(subject_id=p.subject_id).limit(6).all():
+            topics += pdf_gen._json_list(note.important_topics)
+    try:
+        data = pdf_gen.paper_pdf(p, topics=topics)
+    except Exception:
+        current_app.logger.exception('Paper PDF generation failed for paper %s', pid)
+        return send_from_directory(os.path.join(current_app.config['UPLOAD_FOLDER'], 'papers'),
+                                   p.filename, as_attachment=True,
+                                   download_name=f"{secure_filename(p.title)}.{p.file_type}")
+    fname = secure_filename(p.title) or f'paper-{p.id}'
+    return Response(data, mimetype='application/pdf', headers={
+        'Content-Disposition': f'attachment; filename="{fname}.pdf"'})
 
 
 @bp.route('/papers/<int:pid>/delete', methods=['POST'])

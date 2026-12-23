@@ -26,7 +26,7 @@
                             {% if note.unit %}<span class="chip chip-outline">{{ note.unit }}</span>{% endif %}
                             {% if note.branch %}<span class="chip chip-outline">{{ note.branch }}</span>{% endif %}
                             {% if note.semester %}<span class="chip chip-outline">Semester {{ note.semester }}</span>{% endif %}
-                            <span class="chip chip-outline">{{ note.file_type|upper }}</span>
+                            <span class="chip chip-outline">PDF - 12 pages</span>
                         </div>
                         <h1 class="h3 mb-1">{{ note.title }}</h1>
                         <p class="text-muted mb-0">{{ note.description or 'No description provided.' }}</p>
@@ -40,7 +40,7 @@
                     <span class="rating-stars"><i class="bi bi-star-fill"></i> {{ note.avg_rating }} <span class="text-muted">({{ note.rating_count }})</span></span>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-primary"><i class="bi bi-download"></i> Download</a>
+                    <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-primary"><i class="bi bi-download"></i> Download PDF (12 pages)</a>
                     <form method="POST" action="{{ url_for('toggle_bookmark', note_id=note.id) }}" class="d-inline">
                         <button type="submit" class="btn btn-outline-{{ 'primary' if is_bookmarked else 'secondary' }}"><i class="bi bi-bookmark{{ '-fill' if is_bookmarked else '' }}"></i> {{ 'Bookmarked' if is_bookmarked else 'Bookmark' }}</button>
                     </form>
@@ -60,17 +60,7 @@
         <div class="doc-viewer mb-4" id="reader">
             <div class="dv-bar"><span class="text-truncate"><i class="bi bi-file-earmark-text"></i> {{ note.title }}</span>
                 <a href="{{ url_for('view_note_file', note_id=note.id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> Open full screen</a></div>
-            {% if note.file_type == 'pdf' %}
             <iframe src="{{ url_for('view_note_file', note_id=note.id) }}#view=FitH" title="PDF preview of {{ note.title }}" loading="lazy"></iframe>
-            {% elif note.file_type == 'txt' and note.extracted_text %}
-            <pre class="txt-reader">{{ note.extracted_text }}</pre>
-            {% elif note.file_type == 'txt' %}
-            <iframe src="{{ url_for('view_note_file', note_id=note.id) }}" title="Text preview" loading="lazy" style="background:var(--card)"></iframe>
-            {% else %}
-            <div class="dv-fallback"><div class="es-ico mx-auto mb-2" style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:1.5rem"><i class="bi bi-file-earmark-richtext"></i></div>
-                <h5>Preview isn't available for {{ note.file_type|upper }} files</h5><p class="text-muted small mb-3">Download the file to read it, or use the AI Study Studio below, which works from the extracted text.</p>
-                <a href="{{ url_for('download_note', note_id=note.id) }}" class="btn btn-primary btn-sm"><i class="bi bi-download"></i> Download</a></div>
-            {% endif %}
         </div>
 
         <!-- AI Study Studio -->

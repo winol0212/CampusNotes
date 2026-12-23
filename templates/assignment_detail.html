@@ -10,9 +10,7 @@
                 <span class="status-dot {{ 'off' if assignment.is_past_deadline else 'ok' }} mb-2">{{ 'Deadline passed' if assignment.is_past_deadline else 'Open for submission' }}</span>
                 <h1 class="h3 mb-2">{{ assignment.title }}</h1>
                 <p class="text-muted" style="white-space:pre-line">{{ assignment.description or 'No description.' }}</p>
-                {% if assignment.attachment %}
-                <a href="{{ url_for('static', filename='uploads/assignments/' + assignment.attachment) }}" class="btn btn-sm btn-outline-primary" target="_blank"><i class="bi bi-paperclip"></i> Download attachment</a>
-                {% endif %}
+                <a href="{{ url_for('download_assignment_pdf', assignment_id=assignment.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> Download brief PDF (10 pages)</a>
             </div>
         </div>
 

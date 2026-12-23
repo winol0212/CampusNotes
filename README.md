@@ -34,6 +34,16 @@ CampusNotes always runs on its local **SQLite** database (`instance/campusnotes.
 
 All times are shown in **Asia/Kolkata** (India) by default, even on hosts that run in UTC such as Render. Audit timestamps (`created_at` etc.) are stored in UTC and converted for display; timetable periods, assignment deadlines and note expiry are local wall times and are compared against India time. Override with the `APP_TIMEZONE` environment variable (see `tzutil.py`).
 
+## PDF downloads (notes, previous papers, assignments)
+
+Downloads are generated on the server as real multi-page PDFs (`pdf_gen.py`, ReportLab) instead of short text files, so no binary PDFs are stored in the repository:
+
+- **Notes** download/view as a **12-page** study PDF: cover, contents/overview, one section per important topic (explanation, key points, worked example, common mistakes, quick check), concept map, important questions with answer outlines, revision plan/checklist, and summary/glossary/self-test.
+- **Previous papers** download as a **12-page** practice edition in previous-paper style: cover, instructions and marks distribution, Sections A-D, model-answer outlines, important topics, and a marking scheme/self-assessment page. It is clearly labelled a CampusNotes practice edition, not an official university paper.
+- **Assignment briefs** download as a **10-page** PDF: brief, learning outcomes, four task sections, guidance, marking rubric and submission checklist.
+
+Content is built from each item's own summary, topics, questions and extracted text plus original study scaffolding. If PDF generation ever fails, the original uploaded file is served instead.
+
 ## What changed
 - **Design system** (`static/css/style.css`): dark-first palette (#10131D / #1E2535 / accent #8B7CFF), light theme toggle, Plus Jakarta Sans + Inter, bento dashboards.
 - **App shell** (`templates/base.html`): collapsible role-aware sidebar (icon-only mode and mobile drawer), top bar with search, Ctrl+K palette, notification bell, theme toggle, avatar menu and breadcrumbs.
