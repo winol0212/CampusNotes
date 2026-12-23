@@ -184,8 +184,15 @@ chmod +x run.sh
 | Faculty | faculty1   | faculty123   |
 | Student | student1   | student123   |
 | Student | student2   | student123   |
+| Faculty | sweedle    | faculty123   |
+| Faculty | akshatha   | faculty123   |
+| Student | sucheth    | student123   |
 
 On the login page, the Admin / Faculty / Student demo buttons log you in with one tap.
+The last three accounts, two extra subjects (Principles of Cybersecurity, Cloud
+Computing), two notes, the PCA assignment and the real class timetable were imported
+from the original project database via `imported_seed.py` (sanitized: no raw database,
+API keys, password hashes or private e-mails are stored in this repository).
 Every boot also seeds rich demo content for MCA Semester 3 (idempotently, only what's
 missing — see `demo_seed.py`): 10 notes with AI summaries/flashcards/quizzes, 5 assignments,
 announcements, the weekly class timetable, previous question papers, Important Topics,

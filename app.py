@@ -18,6 +18,7 @@ import access
 import backup
 import catalog
 import demo_seed
+import imported_seed
 import tzutil
 from admin_panel import bp as admin_bp, overview as admin_overview
 from class_schedule import bp as sched_bp, next_class_for, entries_for_class, class_of
@@ -1209,6 +1210,13 @@ def init_db():
         except Exception as exc:  # never let demo seeding stop the site booting
             db.session.rollback()
             print(f'[demo_seed] seeding failed, continuing without it: {exc!r}')
+        # Sanitized data imported from the original project database
+        # (users/subjects/notes/assignment/real timetable), idempotent.
+        try:
+            imported_seed.seed_imported_content(app.config['UPLOAD_FOLDER'])
+        except Exception as exc:
+            db.session.rollback()
+            print(f'[imported_seed] seeding failed, continuing without it: {exc!r}')
         # Periodic Neon snapshots + one soon after boot, so a first snapshot
         # exists even before the next write. If a Neon snapshot existed but
         # restore failed onto a fresh DB, do NOT overwrite it with demo-only
