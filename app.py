@@ -13,12 +13,14 @@ from sqlalchemy import or_, func
 from config import Config
 from models import (db, User, Subject, Note, Assignment, Submission, Rating,
                     Bookmark, Comment, Announcement, Notification,
-                    QuizAttempt, QuizAnswer, Doubt, PreviousPaper, FacultySubject)
+                    QuizAttempt, QuizAnswer, Doubt, PreviousPaper, FacultySubject,
+                    FocusSession, ImportantQuestion)
 import access
 import backup
 import catalog
 import demo_seed
 import imported_seed
+import rich_seed
 import tzutil
 from admin_panel import bp as admin_bp, overview as admin_overview
 from class_schedule import bp as sched_bp, next_class_for, entries_for_class, class_of
@@ -808,36 +810,116 @@ def create_announcement():
 @login_required
 @role_required('faculty', 'admin')
 def analytics():
-    if current_user.role == 'admin':
-        notes = Note.query.all()
-        total_views = sum(n.views for n in notes)
-        total_downloads = sum(n.downloads for n in notes)
-        note_data = [{'title': n.title[:30], 'views': n.views, 'downloads': n.downloads} for n in notes[:10]]
-    else:
-        notes = Note.query.filter_by(uploader_id=current_user.id).all()
-        total_views = sum(n.views for n in notes)
-        total_downloads = sum(n.downloads for n in notes)
-        note_data = [{'title': n.title[:30], 'views': n.views, 'downloads': n.downloads} for n in notes]
-    
-    # Assignment submission stats
-    if current_user.role == 'admin':
-        assignments = Assignment.query.all()
-    else:
-        assignments = Assignment.query.filter_by(creator_id=current_user.id).all()
-    
+    """Engagement analytics. Admin sees the whole campus; faculty see their
+    own notes/assignments plus class-wide student activity, so the page
+    always shows real work: views, submissions, grades, quizzes, focus
+    time, doubts and a recent-activity feed (times shown in IST)."""
+    is_admin = current_user.role == 'admin'
+    notes = Note.query.all() if is_admin else Note.query.filter_by(
+        uploader_id=current_user.id).all()
+    notes = sorted(notes, key=lambda n: n.views or 0, reverse=True)
+    total_views = sum(n.views or 0 for n in notes)
+    total_downloads = sum(n.downloads or 0 for n in notes)
+    note_data = [{'title': n.title[:30], 'views': n.views or 0,
+                  'downloads': n.downloads or 0} for n in notes[:10]]
+
+    assignments = (Assignment.query.all() if is_admin else
+                   Assignment.query.filter_by(creator_id=current_user.id).all())
     assignment_stats = []
-    for a in assignments:
-        total_subs = a.submissions.count()
-        graded = a.submissions.filter_by(status='graded').count()
+    for a in sorted(assignments, key=lambda x: x.submissions.count(), reverse=True)[:10]:
         assignment_stats.append({
             'title': a.title[:30],
-            'submissions': total_subs,
-            'graded': graded
+            'submissions': a.submissions.count(),
+            'graded': a.submissions.filter_by(status='graded').count(),
         })
-    
+
+    # Campus-wide activity (visible to admin and faculty).
+    submissions = Submission.query.all()
+    graded = [s for s in submissions if s.status == 'graded' and s.marks is not None]
+    quiz_attempts = QuizAttempt.query.all()
+    focus_rows = FocusSession.query.all()
+    doubts = Doubt.query.all()
+    kpis = {
+        'students': User.query.filter_by(role='student').count(),
+        'faculty': User.query.filter_by(role='faculty').count(),
+        'notes': len(notes),
+        'views': total_views,
+        'downloads': total_downloads,
+        'assignments': len(assignments),
+        'submissions': len(submissions),
+        'graded': len(graded),
+        'avg_marks_pct': round(100 * sum(
+            s.marks / s.assignment.max_marks for s in graded
+            if s.assignment and s.assignment.max_marks) / len(graded)) if graded else 0,
+        'quiz_attempts': len(quiz_attempts),
+        'quiz_avg': round(100 * sum(a.score for a in quiz_attempts)
+                          / max(1, sum(a.total for a in quiz_attempts))) if quiz_attempts else 0,
+        'focus_hours': round(sum(r.minutes for r in focus_rows) / 60, 1),
+        'doubts': len(doubts),
+        'doubts_resolved': sum(1 for d in doubts if d.is_resolved),
+        'papers': PreviousPaper.query.count(),
+        'important_topics': ImportantQuestion.query.count(),
+        'bookmarks': Bookmark.query.count(),
+        'ratings': Rating.query.count(),
+    }
+
+    # Subject-wise activity: notes + views + submissions per subject.
+    subject_data = []
+    for sub in Subject.query.order_by(Subject.name).all():
+        sub_notes = [n for n in Note.query.filter_by(subject_id=sub.id).all()]
+        sub_assignments = Assignment.query.filter_by(subject_id=sub.id).all()
+        subject_data.append({
+            'title': (sub.code or sub.name)[:18],
+            'notes': len(sub_notes),
+            'views': sum(n.views or 0 for n in sub_notes),
+            'submissions': sum(a.submissions.count() for a in sub_assignments),
+        })
+
+    # Activity over the last 14 days (IST calendar days).
+    today = tzutil.local_today()
+    days = [today - timedelta(days=i) for i in range(13, -1, -1)]
+    def per_day(rows, attr='created_at'):
+        counts = {d: 0 for d in days}
+        for r in rows:
+            d = tzutil.local_date_of(getattr(r, attr))
+            if d in counts:
+                counts[d] += 1
+        return [counts[d] for d in days]
+    activity_data = {
+        'labels': [d.strftime('%d %b') for d in days],
+        'submissions': per_day(submissions, 'submitted_at'),
+        'quizzes': per_day(quiz_attempts),
+        'focus': per_day(focus_rows),
+        'doubts': per_day(doubts),
+    }
+
+    # Recent activity feed.
+    feed = []
+    for s in sorted(submissions, key=lambda x: x.submitted_at or datetime.min, reverse=True)[:5]:
+        feed.append({'when': s.submitted_at, 'icon': 'bi-clipboard2-check',
+                     'text': f'{s.student.full_name if s.student else "A student"} submitted '
+                             f'"{s.assignment.title if s.assignment else "an assignment"}"'
+                             + (f' — graded {s.marks:g}/{s.assignment.max_marks}'
+                                if s.status == 'graded' and s.marks is not None and s.assignment else '')})
+    for n in sorted(Note.query.all(), key=lambda x: x.created_at or datetime.min, reverse=True)[:4]:
+        feed.append({'when': n.created_at, 'icon': 'bi-cloud-arrow-up',
+                     'text': f'{n.uploader.full_name if n.uploader else "Faculty"} uploaded "{n.title}" '
+                             f'({n.views or 0} views, {n.downloads or 0} downloads)'})
+    for d in sorted(doubts, key=lambda x: x.created_at or datetime.min, reverse=True)[:3]:
+        feed.append({'when': d.created_at, 'icon': 'bi-question-circle',
+                     'text': f'{d.author.full_name if d.author else "A student"} asked a doubt: '
+                             f'"{d.body[:70]}…"'
+                             + (' (resolved)' if d.is_resolved else '')})
+    for a in Announcement.query.order_by(Announcement.created_at.desc()).limit(3).all():
+        feed.append({'when': a.created_at, 'icon': 'bi-megaphone',
+                     'text': f'Announcement: {a.title}'})
+    feed.sort(key=lambda x: x['when'] or datetime.min, reverse=True)
+
     return render_template('analytics.html', total_views=total_views,
                            total_downloads=total_downloads, note_data=note_data,
-                           assignment_stats=assignment_stats, notes_count=len(notes))
+                           assignment_stats=assignment_stats, notes_count=len(notes),
+                           kpis=kpis, subject_data=subject_data,
+                           activity_data=activity_data, feed=feed[:10])
 
 # ==================== NOTIFICATIONS ====================
 
@@ -1217,6 +1299,13 @@ def init_db():
         except Exception as exc:
             db.session.rollback()
             print(f'[imported_seed] seeding failed, continuing without it: {exc!r}')
+        # Rich campus activity: more students/faculty, content in every
+        # section and analytics-visible work (idempotent, keyed).
+        try:
+            rich_seed.seed_rich_content(app.config['UPLOAD_FOLDER'])
+        except Exception as exc:
+            db.session.rollback()
+            print(f'[rich_seed] seeding failed, continuing without it: {exc!r}')
         # Periodic Neon snapshots + one soon after boot, so a first snapshot
         # exists even before the next write. If a Neon snapshot existed but
         # restore failed onto a fresh DB, do NOT overwrite it with demo-only

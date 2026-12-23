@@ -187,6 +187,23 @@ chmod +x run.sh
 | Faculty | sweedle    | faculty123   |
 | Faculty | akshatha   | faculty123   |
 | Student | sucheth    | student123   |
+| Faculty | ananya     | faculty123   |
+| Faculty | rohan      | faculty123   |
+| Faculty | divya      | faculty123   |
+| Faculty | karthik    | faculty123   |
+| Faculty | meera      | faculty123   |
+| Student | aarav      | student123   |
+| Student | isha       | student123   |
+| Student | neha       | student123   |
+| Student | rahul      | student123   |
+| Student | sneha      | student123   |
+| Student | vikram     | student123   |
+| Student | priya      | student123   |
+| Student | arjun      | student123   |
+| Student | kavya      | student123   |
+| Student | manish     | student123   |
+| Student | anjali     | student123   |
+| Student | deepak     | student123   |
 
 On the login page, the Admin / Faculty / Student demo buttons log you in with one tap.
 The last three accounts, two extra subjects (Principles of Cybersecurity, Cloud
@@ -197,7 +214,14 @@ Every boot also seeds rich demo content for MCA Semester 3 (idempotently, only w
 missing — see `demo_seed.py`): 10 notes with AI summaries/flashcards/quizzes, 5 assignments,
 announcements, the weekly class timetable, previous question papers, Important Topics,
 exam-planner/syllabus data, Focus Areas quiz history and doubt-board threads, so no page
-of the public demo starts empty.
+of the public demo starts empty. On top of that, `rich_seed.py` fills the campus with
+15 students and 8 faculty, notes/assignments/papers/Important Topics for every subject,
+submissions with grades and feedback, bookmarks, ratings, comments, notifications,
+exam plans, flashcards, quiz history (XP/streaks/leaderboard) and focus-timer history,
+spread over the past few weeks relative to the boot date. The Analytics page (admin and
+faculty) shows campus KPIs, note views/downloads, assignment submissions, subject-wise
+activity, a 14-day activity chart and a recent-activity feed; students see their own
+study stats, streaks and leaderboard.
 
 ---
 
