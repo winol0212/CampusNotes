@@ -64,6 +64,7 @@
                 {% if role == 'student' %}{{ sb(url_for('my_bookmarks'), 'bi-bookmark', 'Bookmarks', ep == 'my_bookmarks') }}{% endif %}
             </div>
 
+            {% if role != 'admin' %}
             <div class="sb-group">
                 <div class="sb-label">Study</div>
                 {{ sb(url_for('ai_tools'), 'bi-stars', 'AI Study Studio', ep == 'ai_tools', none, 'sb-ai') }}
@@ -78,6 +79,7 @@
                 {{ sb(url_for('prep.important'), 'bi-star', 'Important Topics', ep == 'prep.important') }}
                 {{ sb(url_for('prep.doubts'), 'bi-chat-left-dots', 'Doubt Board', ep == 'prep.doubts') }}
             </div>
+            {% endif %}
 
             {% if role in ['faculty', 'admin'] %}
             <div class="sb-group">
@@ -166,16 +168,16 @@
     <div class="cmdk-backdrop" id="cmdk" data-pages='[
         {"title":"Dashboard","url":"{{ url_for('dashboard') }}","icon":"bi-grid-1x2","sub":"Overview"},
         {% if role != 'admin' %}{"title":"Notes Library","url":"{{ url_for('notes_list') }}","icon":"bi-journal-text","sub":"All study material"},{% endif %}
-        {"title":"AI Study Studio","url":"{{ url_for('ai_tools') }}","icon":"bi-stars","sub":"Summaries, flashcards, quizzes"},
+        {% if role != 'admin' %}{"title":"AI Study Studio","url":"{{ url_for('ai_tools') }}","icon":"bi-stars","sub":"Summaries, flashcards, quizzes"},{% endif %}
         {% if role != 'admin' %}{"title":"Assignments","url":"{{ url_for('assignments_list') }}","icon":"bi-clipboard2-check","sub":"Deadlines & submissions"},{% endif %}
         {"title":"Announcements","url":"{{ url_for('announcements_list') }}","icon":"bi-megaphone","sub":"Latest news"},
         {"title":"Class timetable","url":"{{ url_for('sched.view') }}","icon":"bi-calendar3-week","sub":"Weekly classes & labs"},
         {% if role != 'admin' %}{"title":"Bookmarks","url":"{{ url_for('my_bookmarks') }}","icon":"bi-bookmark","sub":"Saved notes"},{% endif %}
         {"title":"Notifications","url":"{{ url_for('notifications') }}","icon":"bi-bell","sub":"Your alerts"},
-        {"title":"Profile","url":"{{ url_for('profile') }}","icon":"bi-person","sub":"Your account"},
-        {"title":"Previous papers","url":"{{ url_for('prep.papers') }}","icon":"bi-file-earmark-text","sub":"Question papers & repeated questions"},
+        {"title":"Profile","url":"{{ url_for('profile') }}","icon":"bi-person","sub":"Your account"}
+        {% if role != 'admin' %},{"title":"Previous papers","url":"{{ url_for('prep.papers') }}","icon":"bi-file-earmark-text","sub":"Question papers & repeated questions"},
         {"title":"Important topics","url":"{{ url_for('prep.important') }}","icon":"bi-star","sub":"Likely in exam"},
-        {"title":"Doubt board","url":"{{ url_for('prep.doubts') }}","icon":"bi-chat-left-dots","sub":"Ask & answer"}
+        {"title":"Doubt board","url":"{{ url_for('prep.doubts') }}","icon":"bi-chat-left-dots","sub":"Ask & answer"}{% endif %}
         {% if role == 'admin' %},{"title":"Admin: Faculty","url":"{{ url_for('admin.faculty') }}","icon":"bi-person-badge","sub":"Add, edit or remove faculty"},
         {"title":"Admin: Students","url":"{{ url_for('admin.students') }}","icon":"bi-people","sub":"Manage student accounts"},
         {"title":"Admin: Subjects","url":"{{ url_for('admin.subjects') }}","icon":"bi-book","sub":"Subjects by branch"},

@@ -3,7 +3,7 @@
     {% if current_user.role == 'student' %}
     {% set items = [('planner','prep.planner_home','bi-calendar2-week','Planner'),('revise','prep.revise','bi-arrow-repeat','Revise'),('mock','prep.mock_test','bi-stopwatch','Mock test'),('weak','prep.weak_topics_page','bi-bullseye','Focus Areas'),('stats','prep.stats','bi-graph-up','Stats')] %}
     {% endif %}
-    {% set items = items + [('papers','prep.papers','bi-file-earmark-ruled','Papers'),('important','prep.important','bi-star','Important Topics'),('doubts','prep.doubts','bi-patch-question','Doubts')] %}
+    {% if current_user.role != 'admin' %}{% set items = items + [('papers','prep.papers','bi-file-earmark-ruled','Papers'),('important','prep.important','bi-star','Important Topics'),('doubts','prep.doubts','bi-patch-question','Doubts')] %}{% endif %}
     {% for key, ep_name, icon, label in items %}
     <a class="prep-pill {{ 'active' if prep_active == key }}" href="{{ url_for(ep_name) }}"><i class="bi {{ icon }}"></i> {{ label }}{% if key == 'revise' and due_cards %}<span class="badge rounded-pill bg-danger ms-1">{{ due_cards }}</span>{% endif %}</a>
     {% endfor %}

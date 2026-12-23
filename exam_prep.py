@@ -43,6 +43,20 @@ def roles(*allowed):
     return deco
 
 
+def admin_excluded(f):
+    """Previous Papers / Important Topics / Doubt Board are student/faculty
+    study features; admin manages people, subjects, branches, AI settings."""
+    @wraps(f)
+    @login_required
+    def wrapper(*a, **kw):
+        if current_user.role == 'admin':
+            flash('That study feature is for students and faculty. '
+                  'Use the Admin Control Centre for people, subjects and branches.', 'info')
+            return redirect(url_for('dashboard'))
+        return f(*a, **kw)
+    return wrapper
+
+
 def _parse_date(s):
     try:
         return datetime.strptime(s, '%Y-%m-%d').date()
@@ -642,7 +656,7 @@ def _extract_text(path, ftype):
 
 
 @bp.route('/papers')
-@login_required
+@admin_excluded
 def papers():
     subject_id = request.args.get('subject_id', type=int)
     q = PreviousPaper.query
@@ -658,7 +672,7 @@ def papers():
 
 
 @bp.route('/papers/upload', methods=['POST'])
-@roles('faculty', 'admin')
+@roles('faculty')
 def upload_paper():
     f = request.files.get('file')
     subject_id = request.form.get('subject_id', type=int)
@@ -687,7 +701,7 @@ def upload_paper():
 
 
 @bp.route('/papers/<int:pid>/download')
-@login_required
+@admin_excluded
 def download_paper(pid):
     p = db.session.get(PreviousPaper, pid) or abort(404)
     p.downloads = (p.downloads or 0) + 1
@@ -697,7 +711,7 @@ def download_paper(pid):
 
 
 @bp.route('/papers/<int:pid>/delete', methods=['POST'])
-@roles('faculty', 'admin')
+@roles('faculty')
 def delete_paper(pid):
     p = db.session.get(PreviousPaper, pid) or abort(404)
     if current_user.role != 'admin' and p.uploader_id != current_user.id:
@@ -717,7 +731,7 @@ def delete_paper(pid):
 # 8. IMPORTANT TOPICS
 # ==========================================================================
 @bp.route('/important-questions')
-@login_required
+@admin_excluded
 def important():
     subject_id = request.args.get('subject_id', type=int)
     q = ImportantQuestion.query
@@ -734,7 +748,7 @@ def important():
 
 
 @bp.route('/important-questions/add', methods=['POST'])
-@roles('faculty', 'admin')
+@roles('faculty')
 def add_important():
     text = (request.form.get('question') or '').strip()
     subject_id = request.form.get('subject_id', type=int)
@@ -750,7 +764,7 @@ def add_important():
 
 
 @bp.route('/important-questions/<int:qid>/delete', methods=['POST'])
-@roles('faculty', 'admin')
+@roles('faculty')
 def delete_important(qid):
     q = db.session.get(ImportantQuestion, qid) or abort(404)
     if current_user.role != 'admin' and q.creator_id != current_user.id:
@@ -841,7 +855,7 @@ def log_time():
 # 10. DOUBT BOARD
 # ==========================================================================
 @bp.route('/doubts')
-@login_required
+@admin_excluded
 def doubts():
     status = request.args.get('status', 'open')
     q = Doubt.query
@@ -860,7 +874,7 @@ def doubts():
 
 
 @bp.route('/notes/<int:note_id>/doubts', methods=['POST'])
-@login_required
+@admin_excluded
 def add_doubt(note_id):
     note = db.session.get(Note, note_id) or abort(404)
     if not access.can_view(note, current_user):
@@ -885,7 +899,7 @@ def _doubt(did):
 
 
 @bp.route('/doubts/<int:did>/reply', methods=['POST'])
-@login_required
+@admin_excluded
 def reply_doubt(did):
     d = _doubt(did)
     body = (request.form.get('body') or '').strip()
@@ -899,7 +913,7 @@ def reply_doubt(did):
 
 
 @bp.route('/doubts/<int:did>/resolve', methods=['POST'])
-@login_required
+@admin_excluded
 def resolve_doubt(did):
     d = _doubt(did)
     if current_user.id != d.user_id and current_user.role not in ('faculty', 'admin'):
@@ -910,7 +924,7 @@ def resolve_doubt(did):
 
 
 @bp.route('/doubts/<int:did>/ai-answer', methods=['POST'])
-@login_required
+@admin_excluded
 def ai_answer_doubt(did):
     d = _doubt(did)
     res = ai_engine.answer_question(d.note.extracted_text, d.body, d.note.title)
@@ -920,7 +934,7 @@ def ai_answer_doubt(did):
 
 
 @bp.route('/doubts/<int:did>/delete', methods=['POST'])
-@login_required
+@admin_excluded
 def delete_doubt(did):
     d = _doubt(did)
     if current_user.id != d.user_id and current_user.role != 'admin':

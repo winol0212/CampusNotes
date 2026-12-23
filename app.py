@@ -114,14 +114,24 @@ def role_required(*roles):
     return decorator
 
 def admin_excluded(f):
-    """Notes Library / Upload Notes / Assignments are for students and faculty;
-    the admin manages people, subjects, branches and AI settings instead."""
+    """Study features (notes, assignments, AI Study Studio, previous papers,
+    important topics, doubt board) are for students and faculty; the admin
+    manages people, subjects, branches and AI settings instead."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if current_user.is_authenticated and current_user.role == 'admin':
-            flash('Notes and assignments are managed by faculty. '
+            flash('That study feature is for students and faculty. '
                   'Use the Admin Control Centre for people, subjects and branches.', 'info')
             return redirect(url_for('dashboard'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+def admin_api_excluded(f):
+    """JSON variant of admin_excluded for study-feature APIs."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if current_user.is_authenticated and current_user.role == 'admin':
+            return jsonify({'error': 'This study feature is available for students and faculty.'}), 403
         return f(*args, **kwargs)
     return decorated_function
 
@@ -897,12 +907,14 @@ def _note_or_404(note_id):
 
 @app.route('/ai-tools')
 @login_required
+@admin_excluded
 def ai_tools():
     notes = access.visible(Note.query.filter_by(is_approved=True), current_user).order_by(Note.title).all()
     return render_template('ai_tools.html', notes=notes)
 
 @app.route('/api/notes/<int:note_id>/chat', methods=['POST'])
 @login_required
+@admin_api_excluded
 def api_note_chat(note_id):
     note = _note_or_404(note_id)
     data = request.get_json(silent=True) or {}
@@ -911,18 +923,21 @@ def api_note_chat(note_id):
 
 @app.route('/api/notes/<int:note_id>/flashcards')
 @login_required
+@admin_api_excluded
 def api_note_flashcards(note_id):
     note = _note_or_404(note_id)
     return jsonify(_cached(note, 'cards', lambda: ai_engine.generate_flashcards(note.extracted_text)))
 
 @app.route('/api/notes/<int:note_id>/quiz')
 @login_required
+@admin_api_excluded
 def api_note_quiz(note_id):
     note = _note_or_404(note_id)
     return jsonify(_cached(note, 'quiz', lambda: ai_engine.generate_quiz(note.extracted_text)))
 
 @app.route('/api/notes/<int:note_id>/quiz/submit', methods=['POST'])
 @login_required
+@admin_api_excluded
 def api_quiz_submit(note_id):
     note = _note_or_404(note_id)
     data = request.get_json(silent=True) or {}
@@ -943,12 +958,14 @@ def api_quiz_submit(note_id):
 
 @app.route('/api/notes/<int:note_id>/text')
 @login_required
+@admin_api_excluded
 def api_note_text(note_id):
     note = _note_or_404(note_id)
     return jsonify({'text': (note.extracted_text or '')[:10000], 'title': note.title})
 
 @app.route('/api/ai/text', methods=['POST'])
 @login_required
+@admin_api_excluded
 def api_ai_text():
     data = request.get_json(silent=True) or {}
     result = ai_engine.run_text_tool(data.get('mode'), data.get('text'), allow_llm=True)
@@ -983,6 +1000,7 @@ def api_assistant():
 
 @app.route('/notes/<int:note_id>/study-kit.md')
 @login_required
+@admin_excluded
 def download_study_kit(note_id):
     note = _note_or_404(note_id)
     try:
