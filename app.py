@@ -200,7 +200,7 @@ def login():
         flash('Invalid username or password.', 'danger')
     return render_template('login.html')
 
-DEMO_ACCOUNTS = {'admin', 'faculty1', 'student1'}
+DEMO_ACCOUNTS = {'admin', 'faculty1', 'student1', 'student2'}
 
 
 @app.route('/login/demo', methods=['POST'])
@@ -1179,6 +1179,7 @@ def init_db():
         print("  Admin   -> admin / admin123")
         print("  Faculty -> faculty1 / faculty123")
         print("  Student -> student1 / student123")
+        print("  Student -> student2 / student123")
 
 if __name__ == '__main__':
     init_db()
